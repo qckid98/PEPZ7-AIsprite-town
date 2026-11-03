@@ -1,0 +1,9 @@
+# Konsistensi line-ending lintas platform
+* text=auto eol=lf
+
+# File biner
+*.png binary
+*.jpg binary
+*.ico binary
+*.ase binary
+*.db binary

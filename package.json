@@ -1,0 +1,20 @@
+{
+  "name": "pepz7-aisprite-town",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Virtual office isometrik pixel-art dengan agen AI beneran (OpenAI)",
+  "scripts": {
+    "dev": "pnpm -r --parallel run dev",
+    "dev:web": "pnpm --filter @pepz7/web run dev",
+    "dev:server": "pnpm --filter @pepz7/server run dev",
+    "build": "pnpm -r run build"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}

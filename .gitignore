@@ -1,0 +1,11 @@
+node_modules
+dist
+.env
+*.local
+
+# Data runtime server (SQLite + output task)
+apps/server/data/
+apps/server/output/*
+!apps/server/output/.gitkeep
+
+.DS_Store
