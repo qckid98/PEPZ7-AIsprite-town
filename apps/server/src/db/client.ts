@@ -5,8 +5,8 @@ import { fileURLToPath } from "node:url";
 import { config } from "../config.js";
 
 // ============================================================
-// DB client — memakai SQLite bawaan Node.js (node:sqlite).
-// Tidak butuh native module (better-sqlite3) → zero compile.
+// DB client — SQLite bawaan Node.js (node:sqlite).
+// Retry saat database locked (umum saat restart cepat).
 // ============================================================
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -14,8 +14,24 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 fs.mkdirSync(path.dirname(config.dbPath), { recursive: true });
 fs.mkdirSync(config.outputDir, { recursive: true });
 
-export const db = new DatabaseSync(config.dbPath);
-db.exec("PRAGMA journal_mode = WAL");
+function openDb(): DatabaseSync {
+  const db = new DatabaseSync(config.dbPath);
+  db.exec("PRAGMA journal_mode = WAL");
+  db.exec("PRAGMA busy_timeout = 5000"); // tunggu 5 dtk jika locked
+  return db;
+}
+
+export let db: DatabaseSync = openDb();
+
+// Re-open jika locked (dipakai saat error "database is locked")
+export function reopenDb() {
+  try {
+    db.close();
+  } catch {
+    /* abaikan */
+  }
+  db = openDb();
+}
 
 // Jalankan skema
 const schema = fs.readFileSync(path.join(__dirname, "schema.sql"), "utf-8");

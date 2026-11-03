@@ -33,13 +33,21 @@ function banner(port: number) {
 
 // Start dengan retry saat EADDRINUSE: saat tsx watch me-restart proses,
 // instance lama kadang belum melepas port (Windows lambat membebaskan socket).
+let currentServer: ReturnType<typeof serve> | null = null;
+
 function start(attempt = 1) {
-  const server = serve({ fetch: app.fetch, port: config.port }, () => banner(config.port));
+  const server = serve({ fetch: app.fetch, port: config.port }, () => {
+    banner(config.port);
+    currentServer = server;
+  });
 
   server.on("error", (err: NodeJS.ErrnoException) => {
     if (err.code === "EADDRINUSE" && attempt <= 15) {
       console.warn(`[server] port ${config.port} masih dipakai, coba lagi (${attempt}/15)...`);
-      setTimeout(() => start(attempt + 1), 1000);
+      // Tutup server yang gagal sebelum coba lagi
+      server.close(() => {
+        setTimeout(() => start(attempt + 1), 1000);
+      });
     } else {
       console.error("[server] gagal start:", err);
       process.exit(1);
@@ -47,7 +55,11 @@ function start(attempt = 1) {
   });
 
   // Graceful shutdown saat tsx watch mengirim sinyal restart
-  const shutdown = () => server.close(() => process.exit(0));
+  const shutdown = () => {
+    server.close(() => process.exit(0));
+    // Paksa exit jika close lambat
+    setTimeout(() => process.exit(0), 2000).unref();
+  };
   process.on("SIGTERM", shutdown);
   process.on("SIGINT", shutdown);
 }

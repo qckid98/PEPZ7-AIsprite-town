@@ -3,23 +3,31 @@ import type { LLMProvider } from "./provider.js";
 import { config } from "../config.js";
 
 // ============================================================
-// Implementasi OpenAI: streaming chat + function calling.
+// Implementasi OpenAI-compatible: streaming chat + function calling.
+// Tahan terhadap provider yang kadang mengembalikan respons tidak
+// valid — log body mentah & retry untuk error sementara.
 // ============================================================
+
+const MAX_RETRY = 3;
 
 export function createOpenAIProvider(): LLMProvider {
   const client = new OpenAI({
     apiKey: config.openaiApiKey,
-    // baseURL opsional — untuk provider OpenAI-compatible (OpenRouter, DeepSeek, dll)
     ...(config.openaiBaseUrl ? { baseURL: config.openaiBaseUrl } : {}),
+    // Biarkan SDK retry otomatis untuk error jaringan/5xx
+    maxRetries: 2,
+    timeout: 120_000,
   });
 
   return {
     async streamChat({ model, system, messages, onToken }) {
-      const stream = await client.chat.completions.create({
-        model,
-        messages: [{ role: "system", content: system }, ...messages],
-        stream: true,
-      });
+      const stream = await withRetry(() =>
+        client.chat.completions.create({
+          model,
+          messages: [{ role: "system", content: system }, ...messages],
+          stream: true,
+        })
+      );
 
       let full = "";
       for await (const chunk of stream) {
@@ -29,6 +37,7 @@ export function createOpenAIProvider(): LLMProvider {
           onToken(token);
         }
       }
+      if (!full) throw new Error("Provider mengembalikan respons kosong");
       return full;
     },
 
@@ -48,24 +57,22 @@ export function createOpenAIProvider(): LLMProvider {
       ];
 
       for (let i = 0; i < maxIterations; i++) {
-        const res = await client.chat.completions.create({
-          model,
-          messages,
-          tools: openaiTools.length > 0 ? openaiTools : undefined,
-        });
-
-        const msg = res.choices[0]?.message;
-        if (!msg) throw new Error("Respons kosong dari OpenAI");
+        // Pakai streaming — provider proxy sering hanya stabil dalam mode stream
+        const msg = await withRetry(() =>
+          streamCompletion(client, {
+            model,
+            messages,
+            tools: openaiTools.length > 0 ? openaiTools : undefined,
+          })
+        );
 
         messages.push(msg);
 
         const toolCalls = msg.tool_calls ?? [];
         if (toolCalls.length === 0) {
-          // Selesai — ada jawaban final
           return msg.content ?? "(tidak ada output)";
         }
 
-        // Jalankan tiap tool yang diminta
         for (const call of toolCalls) {
           if (call.type !== "function") continue;
           const tool = tools.find((t) => t.name === call.function.name);
@@ -83,7 +90,7 @@ export function createOpenAIProvider(): LLMProvider {
           messages.push({
             role: "tool",
             tool_call_id: call.id,
-            content: result.slice(0, 12000), // batasi ukuran hasil tool
+            content: result.slice(0, 12000),
           });
         }
       }
@@ -91,4 +98,91 @@ export function createOpenAIProvider(): LLMProvider {
       throw new Error("Task melebihi batas iterasi tool");
     },
   };
+}
+
+// ---- Streaming completion → rakit jadi satu message utuh ----
+
+async function streamCompletion(
+  client: OpenAI,
+  params: OpenAI.ChatCompletionCreateParams
+): Promise<OpenAI.ChatCompletionMessage> {
+  const stream = await client.chat.completions.create({ ...params, stream: true });
+
+  let content = "";
+  const toolCalls = new Map<number, { id: string; name: string; arguments: string }>();
+
+  for await (const chunk of stream) {
+    const delta = chunk.choices[0]?.delta;
+    if (!delta) continue;
+
+    if (delta.content) content += delta.content;
+
+    if (delta.tool_calls) {
+      for (const tc of delta.tool_calls) {
+        const idx = tc.index;
+        const existing = toolCalls.get(idx) ?? { id: "", name: "", arguments: "" };
+        if (tc.id) existing.id = tc.id;
+        if (tc.function?.name) existing.name = tc.function.name;
+        if (tc.function?.arguments) existing.arguments += tc.function.arguments;
+        toolCalls.set(idx, existing);
+      }
+    }
+  }
+
+  const assembled: OpenAI.ChatCompletionMessage = {
+    role: "assistant",
+    content: content || null,
+    refusal: null,
+  };
+
+  if (toolCalls.size > 0) {
+    assembled.tool_calls = [...toolCalls.entries()]
+      .sort(([a], [b]) => a - b)
+      .map(([, t]) => ({
+        id: t.id,
+        type: "function" as const,
+        function: { name: t.name, arguments: t.arguments },
+      }));
+  }
+
+  return assembled;
+}
+
+// ---- Retry dengan pesan error yang lebih jelas ----
+
+async function withRetry<T>(fn: () => Promise<T>, attempt = 1): Promise<T> {
+  try {
+    return await fn();
+  } catch (err) {
+    const msg = describeError(err);
+
+    // Error parse JSON / 5xx / jaringan → coba lagi
+    const retriable =
+      msg.includes("invalid json") ||
+      msg.includes("Unexpected") ||
+      msg.includes("ECONNRESET") ||
+      msg.includes("ETIMEDOUT") ||
+      msg.includes("5");
+
+    if (retriable && attempt < MAX_RETRY) {
+      console.warn(`[llm] request gagal (${attempt}/${MAX_RETRY}): ${msg} — coba lagi...`);
+      await sleep(1500 * attempt);
+      return withRetry(fn, attempt + 1);
+    }
+
+    console.error(`[llm] request gagal total:`, msg);
+    throw new Error(msg);
+  }
+}
+
+function describeError(err: unknown): string {
+  if (err instanceof OpenAI.APIError) {
+    return `API error ${err.status}: ${err.message}`;
+  }
+  if (err instanceof Error) return err.message;
+  return String(err);
+}
+
+function sleep(ms: number) {
+  return new Promise((r) => setTimeout(r, ms));
 }

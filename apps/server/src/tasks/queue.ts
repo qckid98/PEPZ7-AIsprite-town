@@ -1,4 +1,4 @@
-import { db } from "../db/client.js";
+import { db, reopenDb } from "../db/client.js";
 import type { Task, TaskStatus } from "@pepz7/shared";
 import { broadcast } from "../sse/stream.js";
 import { runTask } from "./runner.js";
@@ -10,6 +10,20 @@ import { runTask } from "./runner.js";
 
 let queue: string[] = [];
 let running = false;
+
+// Retry operasi DB saat SQLite locked (umum saat restart cepat)
+function withDbRetry<T>(fn: () => T, attempt = 1): T {
+  try {
+    return fn();
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg.includes("locked") && attempt <= 5) {
+      reopenDb();
+      return withDbRetry(fn, attempt + 1);
+    }
+    throw err;
+  }
+}
 
 interface TaskRow {
   id: string;
@@ -39,9 +53,11 @@ function rowToTask(r: TaskRow): Task {
 
 export function createTask(agentId: string, title: string, prompt: string): Task {
   const id = `task_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-  db.prepare(
-    "INSERT INTO tasks (id, agent_id, title, prompt, status) VALUES (?, ?, ?, ?, 'queued')"
-  ).run(id, agentId, title, prompt);
+  withDbRetry(() =>
+    db.prepare(
+      "INSERT INTO tasks (id, agent_id, title, prompt, status) VALUES (?, ?, ?, ?, 'queued')"
+    ).run(id, agentId, title, prompt)
+  );
 
   queue.push(id);
   void pump();
@@ -50,15 +66,19 @@ export function createTask(agentId: string, title: string, prompt: string): Task
 }
 
 export function getTask(id: string): Task | null {
-  const row = db.prepare("SELECT * FROM tasks WHERE id = ?").get(id) as TaskRow | undefined;
-  return row ? rowToTask(row) : null;
+  return withDbRetry(() => {
+    const row = db.prepare("SELECT * FROM tasks WHERE id = ?").get(id) as TaskRow | undefined;
+    return row ? rowToTask(row) : null;
+  });
 }
 
 export function listTasks(limit = 50): Task[] {
-  const rows = db
-    .prepare("SELECT * FROM tasks ORDER BY created_at DESC LIMIT ?")
-    .all(limit) as unknown as TaskRow[];
-  return rows.map(rowToTask);
+  return withDbRetry(() => {
+    const rows = db
+      .prepare("SELECT * FROM tasks ORDER BY created_at DESC LIMIT ?")
+      .all(limit) as unknown as TaskRow[];
+    return rows.map(rowToTask);
+  });
 }
 
 export function updateTaskStatus(
@@ -67,11 +87,13 @@ export function updateTaskStatus(
   extra?: { result?: string; error?: string }
 ) {
   const finished = status === "done" || status === "failed";
-  db.prepare(
-    `UPDATE tasks SET status = ?, result = COALESCE(?, result), error = COALESCE(?, error),
-     finished_at = CASE WHEN ? THEN datetime('now') ELSE finished_at END
-     WHERE id = ?`
-  ).run(status, extra?.result ?? null, extra?.error ?? null, finished ? 1 : 0, id);
+  withDbRetry(() =>
+    db.prepare(
+      `UPDATE tasks SET status = ?, result = COALESCE(?, result), error = COALESCE(?, error),
+       finished_at = CASE WHEN ? THEN datetime('now') ELSE finished_at END
+       WHERE id = ?`
+    ).run(status, extra?.result ?? null, extra?.error ?? null, finished ? 1 : 0, id)
+  );
 
   const task = getTask(id);
   if (task) broadcast({ type: "task_update", task });
