@@ -11,21 +11,21 @@ import { config } from "../../config.js";
 export const writeFileTool: ToolDef = {
   name: "writeFile",
   description:
-    "Simpan hasil kerja (dokumen, kode, laporan) ke file di folder output. Selalu gunakan ini untuk deliverable akhir task.",
+    "Save work results (documents, code, reports) to a file in the output folder. Always use this for the final task deliverable.",
   parameters: {
     type: "object",
     properties: {
-      filename: { type: "string", description: "Nama file, mis: laporan-riset.md" },
-      content: { type: "string", description: "Isi file lengkap" },
+      filename: { type: "string", description: "File name, e.g.: research-report.md" },
+      content: { type: "string", description: "Full file content" },
     },
     required: ["filename", "content"],
   },
   async execute(args) {
-    const filename = path.basename(String(args.filename)); // cegah path traversal
+    const filename = path.basename(String(args.filename)); // prevent path traversal
     const content = String(args.content);
     const filePath = path.join(config.outputDir, filename);
     fs.mkdirSync(config.outputDir, { recursive: true });
     fs.writeFileSync(filePath, content, "utf-8");
-    return `File tersimpan: output/${filename} (${content.length} karakter)`;
+    return `File saved: output/${filename} (${content.length} characters)`;
   },
 };

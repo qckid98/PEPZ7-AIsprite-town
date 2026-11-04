@@ -19,7 +19,7 @@ export function FilterBar() {
             : "bg-white/90 text-gray-600 hover:bg-white dark:bg-gray-800/90 dark:text-gray-200 dark:hover:bg-gray-700"
         }`}
       >
-        Seluruh kantor
+        Whole office
       </button>
       {ROOMS.map((room) => (
         <button

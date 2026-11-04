@@ -14,13 +14,13 @@ const MAX_RETRY = 3;
 function activityLabel(toolName: string): string {
   switch (toolName) {
     case "webSearch":
-      return "🔍 Mencari di web...";
+      return "🔍 Searching the web...";
     case "readUrl":
-      return "📄 Mengambil konten web...";
+      return "📄 Fetching web content...";
     case "writeFile":
-      return "💾 Menulis file...";
+      return "💾 Writing file...";
     default:
-      return `⚙️ Memakai ${toolName}...`;
+      return `⚙️ Using ${toolName}...`;
   }
 }
 
@@ -56,7 +56,7 @@ export function createOpenAIProvider(): LLMProvider {
     },
 
     async runWithTools({ model, system, prompt, tools, maxIterations = 8, onActivity }) {
-      onActivity?.("🧠 Berpikir...");
+      onActivity?.("🧠 Thinking...");
       const openaiTools: OpenAI.ChatCompletionTool[] = tools.map((t) => ({
         type: "function",
         function: {
@@ -85,7 +85,7 @@ export function createOpenAIProvider(): LLMProvider {
 
         const toolCalls = msg.tool_calls ?? [];
         if (toolCalls.length === 0) {
-          return msg.content ?? "(tidak ada output)";
+          return msg.content ?? "(no output)";
         }
 
         for (const call of toolCalls) {
@@ -94,7 +94,7 @@ export function createOpenAIProvider(): LLMProvider {
           onActivity?.(activityLabel(call.function.name));
           let result: string;
           if (!tool) {
-            result = `Error: tool '${call.function.name}' tidak ditemukan`;
+            result = `Error: tool '${call.function.name}' not found`;
           } else {
             try {
               const args = JSON.parse(call.function.arguments || "{}");
@@ -111,32 +111,32 @@ export function createOpenAIProvider(): LLMProvider {
         }
       }
 
-      throw new Error("Task melebihi batas iterasi tool");
+      throw new Error("Task exceeded the tool iteration limit");
     },
 
     async routeTask({ title, prompt, agents }) {
       const roster = agents.map((a) => `- ${a.id}: ${a.name} (${a.role})`).join("\n");
-      const system = `Kamu router task untuk kantor agen AI. Pilih SATU agen paling tepat.
+      const system = `You are a task router for an AI agent office. Pick the ONE most suitable agent.
 
-Daftar agen:
+Agent roster:
 ${roster}
 
-Balas HANYA JSON valid: {"agentId":"<id>","reason":"<alasan singkat>"}`;
+Reply with ONLY valid JSON: {"agentId":"<id>","reason":"<brief reason>"}`;
 
       const text = await this.streamChat({
         model: config.openaiModelMini,
         system,
-        messages: [{ role: "user", content: `Judul: ${title}\n\nInstruksi: ${prompt}` }],
+        messages: [{ role: "user", content: `Title: ${title}\n\nInstructions: ${prompt}` }],
         onToken: () => {},
       });
 
       // Ekstrak JSON dari respons (toleran terhadap teks di sekitarnya)
       const match = text.match(/\{[\s\S]*"agentId"[\s\S]*\}/);
-      if (!match) throw new Error(`Router tidak mengembalikan JSON: ${text.slice(0, 120)}`);
+      if (!match) throw new Error(`Router did not return JSON: ${text.slice(0, 120)}`);
       const parsed = JSON.parse(match[0]) as { agentId: string; reason?: string };
 
       const valid = agents.some((a) => a.id === parsed.agentId);
-      if (!valid) throw new Error(`Router memilih agen tidak dikenal: ${parsed.agentId}`);
+      if (!valid) throw new Error(`Router picked an unknown agent: ${parsed.agentId}`);
 
       return { agentId: parsed.agentId, reason: parsed.reason ?? "" };
     },

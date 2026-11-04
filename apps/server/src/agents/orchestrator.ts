@@ -10,9 +10,9 @@ import { aiConfigured } from "../config.js";
 // ============================================================
 
 const FALLBACK_REPLIES = [
-  "Hmm, otak AI-ku belum tersambung nih (API key belum diisi). Tapi semangatku tetap 100%! 💪",
-  "Maaf ya, aku lagi offline dari markas AI. Isi OPENAI_API_KEY dulu di .env, nanti kita ngobrol seru!",
-  "Beep boop... koneksi ke OpenAI belum dikonfigurasi. Aku cuma bisa senyum dulu 😄",
+  "Hmm, my AI brain isn't connected yet (API key not set). But my spirit is still 100%! 💪",
+  "Sorry, I'm offline from AI HQ. Fill in OPENAI_API_KEY in .env first, then we can have a great chat!",
+  "Beep boop... connection to OpenAI is not configured. I can only smile for now 😄",
 ];
 
 // Timeout untuk panggilan LLM — kalau provider lambat/mati, UI tidak "mengetik" selamanya
@@ -30,7 +30,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
 export async function chatWithAgent(agentId: string, userMessage: string) {
   const agent = AGENT_BY_ID.get(agentId);
   if (!agent) {
-    broadcast({ type: "chat_error", agentId, error: `Agen '${agentId}' tidak dikenal` });
+    broadcast({ type: "chat_error", agentId, error: `Unknown agent '${agentId}'` });
     return;
   }
 

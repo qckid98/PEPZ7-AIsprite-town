@@ -1,17 +1,17 @@
 # PEPZ7 AI Sprite Town 🏢
 
-Virtual office isometrik **pixel-art** berisi agen AI yang **beneran bekerja** (powered by OpenAI).
-Klik agen untuk chat, assign task lewat Ruang Kendali, dan lihat mereka jalan ke meja lalu mengetik sampai tugas selesai.
+An isometric **pixel-art** virtual office populated by AI agents that **actually work** (powered by OpenAI).
+Click an agent to chat, assign tasks via the Control Room, and watch them walk to their desks and type until the job is done.
 
 ## Stack
 
-| Layer | Teknologi |
+| Layer | Technology |
 |---|---|
 | Frontend | Vite + React + TypeScript + PixiJS (WebGL) + Zustand + Tailwind |
-| Gerak agen | Tween via Pixi ticker + EasyStar.js (A* pathfinding) |
-| Backend | Node.js + Hono + SSE (streaming chat & status) |
-| LLM | OpenAI API (gpt-4o / gpt-4o-mini) + function calling — mendukung provider OpenAI-compatible via `OPENAI_BASE_URL` (OpenRouter, DeepSeek, dll) |
-| DB | SQLite (`node:sqlite` bawaan Node 24 — tanpa native module) |
+| Agent movement | Tween via Pixi ticker + EasyStar.js (A* pathfinding) |
+| Backend | Node.js + Hono + SSE (chat & status streaming) |
+| LLM | OpenAI API (gpt-4o / gpt-4o-mini) + function calling — supports OpenAI-compatible providers via `OPENAI_BASE_URL` (OpenRouter, DeepSeek, etc.) |
+| DB | SQLite (`node:sqlite` built into Node 24 — no native modules) |
 
 ## Quick Start
 
@@ -19,45 +19,45 @@ Klik agen untuk chat, assign task lewat Ruang Kendali, dan lihat mereka jalan ke
 # 1. Install
 pnpm install
 
-# 2. Isi API key
-cp .env.example .env   # lalu isi OPENAI_API_KEY
+# 2. Set your API key
+cp .env.example .env   # then fill in OPENAI_API_KEY
 
-# 3. Jalankan web + server bersamaan
+# 3. Run web + server together
 pnpm dev
 ```
 
 - Web: http://localhost:5173
 - Server: http://localhost:8787
 
-> Tanpa `OPENAI_API_KEY` aplikasi tetap jalan — agen berkeliaran normal,
-> tapi chat akan membalas pesan fallback dan task akan ditolak.
+> Without `OPENAI_API_KEY` the app still runs — agents wander around normally,
+> but chat will reply with fallback messages and tasks will be rejected.
 
-## Struktur
+## Structure
 
 ```
 apps/
-  web/       # React + PixiJS (render kantor, agen, UI)
+  web/       # React + PixiJS (office render, agents, UI)
   server/    # Hono + OpenAI + task queue + SQLite
 packages/
-  shared/    # Tipe bersama (Agent, Task, event SSE)
+  shared/    # Shared types (Agent, Task, SSE events)
 ```
 
-## Asset
+## Assets
 
-Letakkan asset pack pixel-art (mis. LimeZu Modern Office) di:
+Place your pixel-art asset pack (e.g. LimeZu Modern Office) in:
 
 ```
 apps/web/public/assets/sprites/
 ```
 
-Selama asset belum ada, engine memakai **placeholder prosedural** (kotak & lingkaran berwarna)
-sehingga seluruh sistem sudah bisa dites end-to-end.
+Until assets are available, the engine uses **procedural placeholders** (colored boxes & circles)
+so the entire system can be tested end-to-end.
 
 ## Scripts
 
-| Perintah | Fungsi |
+| Command | Purpose |
 |---|---|
-| `pnpm dev` | Jalankan web + server paralel |
-| `pnpm dev:web` | Frontend saja |
-| `pnpm dev:server` | Backend saja |
-| `pnpm build` | Build semua |
+| `pnpm dev` | Run web + server in parallel |
+| `pnpm dev:web` | Frontend only |
+| `pnpm dev:server` | Backend only |
+| `pnpm build` | Build everything |

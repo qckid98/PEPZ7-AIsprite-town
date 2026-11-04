@@ -6,11 +6,11 @@ import { MarkdownRenderer } from "./MarkdownRenderer";
 import type { OutputFile, Task } from "@pepz7/shared";
 
 const STATUS_LABEL: Record<string, string> = {
-  idle: "🟢 Santai",
-  walking: "🔵 Jalan",
-  working: "🟠 Bekerja",
-  chatting: "🟣 Chat",
-  failed: "🔴 Gagal",
+  idle: "🟢 Idle",
+  walking: "🔵 Walking",
+  working: "🟠 Working",
+  chatting: "🟣 Chatting",
+  failed: "🔴 Failed",
 };
 
 const TASK_STATUS_ICON: Record<string, string> = {
@@ -74,12 +74,12 @@ export function ControlRoom() {
       });
       const routedAgent = agents.get(task.agentId)?.info;
       if (isAuto && routedAgent) {
-        setRouteInfo(`🤖 Otomatis diarahkan ke ${routedAgent.name} (${routedAgent.role})`);
+        setRouteInfo(`🤖 Auto-routed to ${routedAgent.name} (${routedAgent.role})`);
       }
       setTitle("");
       setPrompt("");
     } catch (err) {
-      alert(`Gagal membuat task: ${err instanceof Error ? err.message : String(err)}`);
+      alert(`Failed to create task: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setSubmitting(false);
     }
@@ -95,7 +95,7 @@ export function ControlRoom() {
 
   const handleReject = async (id: string) => {
     try {
-      await api.rejectTask(id, rejectFeedback || "Tolong perbaiki.");
+      await api.rejectTask(id, rejectFeedback || "Please fix this.");
       setRejectingId(null);
       setRejectFeedback("");
     } catch (err) {
@@ -109,14 +109,14 @@ export function ControlRoom() {
       const content = await res.text();
       setViewingFile({ name, content });
     } catch {
-      alert("Gagal membuka file");
+      alert("Failed to open file");
     }
   };
 
   return (
     <div className="absolute top-16 left-3 bottom-16 w-[26rem] z-30 bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-gray-200 dark:bg-gray-900 dark:border-gray-700">
       <div className="flex items-center justify-between px-4 py-3 bg-gray-800 text-white">
-        <div className="font-bold text-sm">🎛 Ruang Kendali</div>
+        <div className="font-bold text-sm">🎛 Control Room</div>
         <button onClick={toggle} className="w-7 h-7 rounded-full hover:bg-white/20 text-gray-300">
           ✕
         </button>
@@ -126,11 +126,11 @@ export function ControlRoom() {
         {/* ---- Form assign task ---- */}
         <section className="space-y-2">
           <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wide dark:text-gray-300 dark:text-gray-300">
-            Assign Task Baru
+            Assign New Task
           </h3>
           {!aiConfigured && (
             <div className="text-[11px] bg-amber-50 text-amber-700 rounded-lg px-3 py-2">
-              ⚠️ OPENAI_API_KEY belum diisi di .env — task akan ditolak server.
+              ⚠️ OPENAI_API_KEY is not set in .env — tasks will be rejected by the server.
             </div>
           )}
 
@@ -139,8 +139,8 @@ export function ControlRoom() {
             onChange={(e) => setSelectedAgent(e.target.value)}
             className="w-full text-xs px-3 py-2 rounded-lg border border-gray-300 focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100"
           >
-            <option value="auto">🤖 Otomatis (AI pilih agen terbaik)</option>
-            <optgroup label="Pilih manual">
+            <option value="auto">🤖 Auto (AI picks the best agent)</option>
+            <optgroup label="Pick manually">
               {agentList.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.name} ({a.role}) — {STATUS_LABEL[a.status] ?? a.status}
@@ -152,13 +152,13 @@ export function ControlRoom() {
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Judul task, mis: Riset kompetitor"
+            placeholder="Task title, e.g.: Competitor research"
             className="w-full text-xs px-3 py-2 rounded-lg border border-gray-300 focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100"
           />
           <textarea
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            placeholder="Instruksi lengkap untuk agen..."
+            placeholder="Full instructions for the agent..."
             rows={4}
             className="w-full text-xs px-3 py-2 rounded-lg border border-gray-300 focus:outline-none focus:border-blue-500 resize-none dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100"
           />
@@ -170,7 +170,7 @@ export function ControlRoom() {
               onChange={(e) => setNeedsApproval(e.target.checked)}
               className="rounded"
             />
-            ❓ Hasil harus saya setujui dulu sebelum final
+            ❓ Result must be approved by me before finalizing
           </label>
 
           <button
@@ -178,7 +178,7 @@ export function ControlRoom() {
             disabled={submitting || !title.trim() || !prompt.trim()}
             className="w-full py-2 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 disabled:opacity-40 transition"
           >
-            {submitting ? "Mengirim..." : "🚀 Kirim Task"}
+            {submitting ? "Sending..." : "🚀 Send Task"}
           </button>
 
           {routeInfo && (
@@ -192,7 +192,7 @@ export function ControlRoom() {
         {outputs.length > 0 && (
           <section className="space-y-2">
             <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wide dark:text-gray-300">
-              📄 File Hasil ({outputs.length})
+              📄 Output Files ({outputs.length})
             </h3>
             <div className="space-y-1">
               {outputs.slice(0, 10).map((f) => (
@@ -212,9 +212,9 @@ export function ControlRoom() {
         {/* ---- Riwayat task ---- */}
         <section className="space-y-2">
           <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wide dark:text-gray-300">
-            Riwayat Task ({tasks.length})
+            Task History ({tasks.length})
           </h3>
-          {tasks.length === 0 && <div className="text-[11px] text-gray-400">Belum ada task.</div>}
+          {tasks.length === 0 && <div className="text-[11px] text-gray-400">No tasks yet.</div>}
           {tasks.map((t) => (
             <TaskCard
               key={t.id}
@@ -297,7 +297,7 @@ function TaskCard(props: {
 
         {t.status === "waiting_approval" && (
           <div className="bg-amber-50 border border-amber-200 rounded-lg p-2 space-y-2">
-            <div className="font-semibold text-amber-800">❓ Hasil menunggu persetujuanmu</div>
+            <div className="font-semibold text-amber-800">❓ Result is waiting for your approval</div>
             {t.result && (
               <div className="bg-white rounded p-2 border border-amber-100 max-h-40 overflow-y-auto">
                 <MarkdownRenderer text={t.result} />
@@ -309,13 +309,13 @@ function TaskCard(props: {
                   onClick={() => props.onApprove(t.id)}
                   className="flex-1 py-1.5 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700"
                 >
-                  ✅ Setujui
+                  ✅ Approve
                 </button>
                 <button
                   onClick={() => props.onStartReject(t.id)}
                   className="flex-1 py-1.5 rounded-lg bg-red-100 text-red-700 font-bold hover:bg-red-200"
                 >
-                  ✏️ Revisi
+                  ✏️ Revise
                 </button>
               </div>
             ) : (
@@ -323,7 +323,7 @@ function TaskCard(props: {
                 <textarea
                   value={props.rejectFeedback}
                   onChange={(e) => props.onRejectFeedbackChange(e.target.value)}
-                  placeholder="Apa yang perlu diperbaiki?"
+                  placeholder="What needs to be fixed?"
                   rows={2}
                   className="w-full text-[11px] px-2 py-1.5 rounded border border-gray-300 resize-none dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100"
                 />
@@ -332,13 +332,13 @@ function TaskCard(props: {
                     onClick={() => props.onReject(t.id)}
                     className="flex-1 py-1.5 rounded-lg bg-red-600 text-white font-bold hover:bg-red-700"
                   >
-                    Kirim Revisi
+                    Send Revision
                   </button>
                   <button
                     onClick={props.onCancelReject}
                     className="px-3 py-1.5 rounded-lg bg-gray-200 text-gray-600 hover:bg-gray-300"
                   >
-                    Batal
+                    Cancel
                   </button>
                 </div>
               </div>
@@ -354,7 +354,7 @@ function TaskCard(props: {
 
         {t.outputFiles && t.outputFiles.length > 0 && (
           <div className="space-y-1">
-            <span className="font-semibold">File hasil:</span>
+            <span className="font-semibold">Output files:</span>
             {t.outputFiles.map((f) => (
               <button
                 key={f}
@@ -369,7 +369,7 @@ function TaskCard(props: {
 
         {t.error && <div className="text-red-600">Error: {t.error}</div>}
         {t.feedback && (
-          <div className="bg-red-50 text-red-700 rounded p-1.5">Revisi diminta: {t.feedback}</div>
+          <div className="bg-red-50 text-red-700 rounded p-1.5">Revision requested: {t.feedback}</div>
         )}
       </div>
     </details>

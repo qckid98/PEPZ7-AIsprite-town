@@ -12,11 +12,11 @@ export const tasksRoute = new Hono()
   // POST /api/tasks — buat task baru (autoRoute opsional)
   .post("/", async (c) => {
     if (!aiConfigured()) {
-      return c.json({ error: "OPENAI_API_KEY belum dikonfigurasi di server (.env)" }, 503);
+      return c.json({ error: "OPENAI_API_KEY is not configured on the server (.env)" }, 503);
     }
     const body = await c.req.json<CreateTaskRequest>();
     if (!body.title || !body.prompt) {
-      return c.json({ error: "title dan prompt wajib diisi" }, 400);
+      return c.json({ error: "title and prompt are required" }, 400);
     }
 
     let agentId = body.agentId;
@@ -33,12 +33,12 @@ export const tasksRoute = new Hono()
         agentId = routed.agentId;
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
-        return c.json({ error: `Auto-routing gagal: ${message}` }, 500);
+        return c.json({ error: `Auto-routing failed: ${message}` }, 500);
       }
     }
 
     if (!AGENT_BY_ID.has(agentId)) {
-      return c.json({ error: `Agen '${agentId}' tidak dikenal` }, 404);
+      return c.json({ error: `Unknown agent '${agentId}'` }, 404);
     }
     const task = createTask(agentId, body.title, body.prompt, body.needsApproval ?? false);
     return c.json(task, 201);
@@ -48,15 +48,15 @@ export const taskActionRoute = new Hono()
   // POST /api/tasks/:id/approve — setujui hasil
   .post("/:id/approve", (c) => {
     const task = approveTask(c.req.param("id"));
-    if (!task) return c.json({ error: "Task tidak ditemukan atau tidak menunggu approval" }, 404);
+    if (!task) return c.json({ error: "Task not found or not awaiting approval" }, 404);
     return c.json(task);
   })
 
-  // POST /api/tasks/:id/reject — tolak + kirim feedback revisi
+  // POST /api/tasks/:id/reject — reject + send revision feedback
   .post("/:id/reject", async (c) => {
     const body = await c.req.json<RejectTaskRequest>().catch(() => ({}) as RejectTaskRequest);
-    const feedback = body.feedback ?? "Tolong perbaiki.";
+    const feedback = body.feedback ?? "Please fix this.";
     const task = rejectTask(c.req.param("id"), feedback);
-    if (!task) return c.json({ error: "Task tidak ditemukan atau tidak menunggu approval" }, 404);
+    if (!task) return c.json({ error: "Task not found or not awaiting approval" }, 404);
     return c.json(task);
   });

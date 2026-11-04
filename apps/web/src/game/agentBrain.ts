@@ -11,13 +11,13 @@ import { ROOMS } from "./layout";
 // ============================================================
 
 const IDLE_QUIPS = [
-  "Lagi mikir ide...",
-  "Kopi dulu ☕",
-  "Cek to-do list...",
-  "Stretching sebentar",
-  "Hari yang produktif!",
-  "Ada yang bisa kubantu?",
-  "Fokus... fokus...",
+  "Thinking of ideas...",
+  "Coffee first ☕",
+  "Checking to-do list...",
+  "Quick stretch",
+  "A productive day!",
+  "Anything I can help with?",
+  "Focus... focus...",
 ];
 
 export interface BrainContext {

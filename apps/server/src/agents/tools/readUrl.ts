@@ -6,11 +6,11 @@ import type { ToolDef } from "./types.js";
 
 export const readUrlTool: ToolDef = {
   name: "readUrl",
-  description: "Baca isi sebuah halaman web/URL dan kembalikan teksnya.",
+  description: "Read the contents of a web page/URL and return its text.",
   parameters: {
     type: "object",
     properties: {
-      url: { type: "string", description: "URL lengkap (https://...)" },
+      url: { type: "string", description: "Full URL (https://...)" },
     },
     required: ["url"],
   },

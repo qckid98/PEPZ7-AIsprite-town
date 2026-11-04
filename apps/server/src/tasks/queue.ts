@@ -139,7 +139,7 @@ export function rejectTask(id: string, feedback: string): Task | null {
   );
   // Masukkan kembali ke antrian dengan prompt yang diperbarui
   const updated = getTask(id)!;
-  const revisedPrompt = `${updated.prompt}\n\n--- Revisi dari user ---\n${feedback}`;
+  const revisedPrompt = `${updated.prompt}\n\n--- Revision from user ---\n${feedback}`;
   withDbRetry(() => db.prepare("UPDATE tasks SET prompt = ? WHERE id = ?").run(revisedPrompt, id));
   queue.push(id);
   void pump();

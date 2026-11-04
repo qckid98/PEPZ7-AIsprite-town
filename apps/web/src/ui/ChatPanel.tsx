@@ -62,7 +62,7 @@ export function ChatPanel() {
       <div className="flex-1 overflow-y-auto p-3 space-y-2 bg-gray-50 dark:bg-gray-800">
         {messages.length === 0 && !partial && (
           <div className="text-center text-xs text-gray-400 mt-8">
-            Mulai percakapan dengan {agent.name} 👋
+            Start a conversation with {agent.name} 👋
           </div>
         )}
         {messages.map((m, i) => (
@@ -89,7 +89,7 @@ export function ChatPanel() {
         {isSending && partial === undefined && (
           <div className="flex justify-start">
             <div className="px-3 py-2 rounded-2xl bg-white shadow text-xs text-gray-400 dark:bg-gray-700">
-              mengetik...
+              typing...
             </div>
           </div>
         )}

@@ -94,7 +94,7 @@ function handleEvent(ev: ServerEvent) {
         playTaskFailed();
       }
       if (ev.task.status === "waiting_approval") {
-        scene?.agentChatBubble(ev.task.agentId, "❓ Hasil siap — menunggu persetujuanmu!");
+        scene?.agentChatBubble(ev.task.agentId, "❓ Result ready — waiting for your approval!");
         playApprovalNeeded();
       }
       break;

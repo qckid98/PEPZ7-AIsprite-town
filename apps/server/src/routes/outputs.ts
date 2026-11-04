@@ -42,7 +42,7 @@ export const outputsRoute = new Hono()
     const name = path.basename(c.req.param("name")); // cegah path traversal
     const filePath = path.join(config.outputDir, name);
     if (!fs.existsSync(filePath)) {
-      return c.json({ error: "File tidak ditemukan" }, 404);
+      return c.json({ error: "File not found" }, 404);
     }
     const ext = path.extname(name).toLowerCase();
     const mime = MIME[ext] ?? "application/octet-stream";

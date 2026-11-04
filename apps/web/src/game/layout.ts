@@ -57,8 +57,8 @@ export const ROOMS: RoomDef[] = [
   },
   {
     id: "konten",
-    name: "Konten",
-    division: "Konten",
+    name: "Content",
+    division: "Content",
     color: 0xa855f7,
     x: 1,
     y: 9,
@@ -72,7 +72,7 @@ export const ROOMS: RoomDef[] = [
   },
   {
     id: "meeting",
-    name: "Ruang Meeting",
+    name: "Meeting Room",
     division: "Meeting",
     color: 0x8b5cf6,
     x: 11,
@@ -87,8 +87,8 @@ export const ROOMS: RoomDef[] = [
   },
   {
     id: "saham",
-    name: "Saham",
-    division: "Saham",
+    name: "Stocks",
+    division: "Stocks",
     color: 0xeab308,
     x: 21,
     y: 9,
@@ -102,8 +102,8 @@ export const ROOMS: RoomDef[] = [
   },
   {
     id: "direktur",
-    name: "Direktur",
-    division: "Direktur",
+    name: "Director",
+    division: "Director",
     color: 0xf59e0b,
     x: 1,
     y: 16,
@@ -114,8 +114,8 @@ export const ROOMS: RoomDef[] = [
   },
   {
     id: "ruang-santai",
-    name: "Ruang Santai",
-    division: "Ruang Santai",
+    name: "Lounge",
+    division: "Lounge",
     color: 0xf97316,
     x: 14,
     y: 16,

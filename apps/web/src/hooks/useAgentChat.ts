@@ -22,7 +22,7 @@ export function useAgentChat() {
       chat.setSending(agentId, false);
       chat.appendMessage(agentId, {
         role: "assistant",
-        content: `⚠️ Gagal menghubungi server: ${err instanceof Error ? err.message : String(err)}`,
+        content: `⚠️ Failed to reach server: ${err instanceof Error ? err.message : String(err)}`,
       });
     }
   };

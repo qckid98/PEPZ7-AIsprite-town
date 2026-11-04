@@ -6,7 +6,7 @@ import type { ChatRequest } from "@pepz7/shared";
 export const chatRoute = new Hono().post("/", async (c) => {
   const body = await c.req.json<ChatRequest>();
   if (!body.agentId || !body.message) {
-    return c.json({ error: "agentId dan message wajib diisi" }, 400);
+    return c.json({ error: "agentId and message are required" }, 400);
   }
   // Jalankan async — respons dikirim via SSE
   void chatWithAgent(body.agentId, body.message);

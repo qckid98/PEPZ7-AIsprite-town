@@ -28,7 +28,7 @@ export async function loadAssets(): Promise<SpriteSet> {
       console.info("[assets] Asset pack ditemukan, memakai sprite asli");
     }
   } catch {
-    console.info("[assets] Asset pack belum ada — memakai placeholder prosedural");
+    console.info("[assets] No asset pack found — using procedural placeholders");
   }
 
   return sprites;

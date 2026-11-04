@@ -28,7 +28,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
   return Promise.race([
     promise,
     new Promise<T>((_, reject) =>
-      setTimeout(() => reject(new Error(`${label} timeout setelah ${ms / 1000} detik`)), ms)
+      setTimeout(() => reject(new Error(`${label} timed out after ${ms / 1000} seconds`)), ms)
     ),
   ]);
 }
@@ -56,13 +56,13 @@ export async function runTask(taskId: string, deps: Deps) {
 
   const agent = AGENT_BY_ID.get(task.agentId);
   if (!agent) {
-    deps.updateTaskStatus(taskId, "failed", { error: `Agen '${task.agentId}' tidak dikenal` });
+    deps.updateTaskStatus(taskId, "failed", { error: `Unknown agent '${task.agentId}'` });
     return;
   }
 
   if (!aiConfigured()) {
     deps.updateTaskStatus(taskId, "failed", {
-      error: "OPENAI_API_KEY belum dikonfigurasi di server (.env)",
+      error: "OPENAI_API_KEY is not configured on the server (.env)",
     });
     return;
   }
@@ -78,22 +78,22 @@ export async function runTask(taskId: string, deps: Deps) {
     const tools = resolveTools(agent.tools);
 
     const approvalNote = task.needsApproval
-      ? "\n- Hasil akan DITINJAU user dulu sebelum final — pastikan deliverable rapi & lengkap."
+      ? "\n- The result will be REVIEWED by the user before finalizing — make sure the deliverable is neat & complete."
       : "";
 
     const system = `${agent.persona}
 
-Kamu sedang mengerjakan sebuah TASK nyata. Aturan:
-- Kerjakan sampai tuntas, jangan bertanya balik.
-- Gunakan tool yang tersedia bila perlu (webSearch, readUrl, writeFile).
-- WAJIB simpan deliverable akhir dengan tool writeFile.
-- Akhiri dengan ringkasan singkat (maks 3 kalimat) tentang apa yang kamu hasilkan.${approvalNote}`;
+You are working on a real TASK. Rules:
+- Finish it completely, do not ask back.
+- Use the available tools when needed (webSearch, readUrl, writeFile).
+- You MUST save the final deliverable with the writeFile tool.
+- End with a brief summary (max 3 sentences) of what you produced.${approvalNote}`;
 
     const result = await withTimeout(
       llm.runWithTools({
         model: agent.model,
         system,
-        prompt: `Judul task: ${task.title}\n\nInstruksi:\n${task.prompt}`,
+        prompt: `Task title: ${task.title}\n\nInstructions:\n${task.prompt}`,
         tools,
         onActivity: (label) => broadcast({ type: "agent_activity", agentId: agent.id, label }),
       }),
@@ -110,7 +110,7 @@ Kamu sedang mengerjakan sebuah TASK nyata. Aturan:
         type: "agent_status",
         agentId: agent.id,
         status: "chatting",
-        task: "Menunggu persetujuan...",
+        task: "Waiting for approval...",
       });
       return; // selesai — approve/reject melanjutkan lewat route
     }

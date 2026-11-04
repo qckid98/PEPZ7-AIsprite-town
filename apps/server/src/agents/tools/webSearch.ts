@@ -10,17 +10,17 @@ import { config } from "../../config.js";
 
 export const webSearchTool: ToolDef = {
   name: "webSearch",
-  description: "Cari informasi terkini di internet. Kembalikan ringkasan hasil pencarian.",
+  description: "Search the internet for current information. Returns a summary of search results.",
   parameters: {
     type: "object",
     properties: {
-      query: { type: "string", description: "Kata kunci pencarian" },
+      query: { type: "string", description: "Search keywords" },
     },
     required: ["query"],
   },
   async execute(args) {
     if (!config.tavilyApiKey) {
-      return "Pencarian web tidak tersedia (TAVILY_API_KEY belum dikonfigurasi). Lanjutkan dengan pengetahuan yang ada dan sebutkan keterbatasan ini.";
+      return "Web search is unavailable (TAVILY_API_KEY is not configured). Continue with your existing knowledge and mention this limitation.";
     }
     const res = await fetch("https://api.tavily.com/search", {
       method: "POST",
@@ -31,7 +31,7 @@ export const webSearchTool: ToolDef = {
         max_results: 5,
       }),
     });
-    if (!res.ok) return `Error pencarian: HTTP ${res.status}`;
+    if (!res.ok) return `Search error: HTTP ${res.status}`;
     const data = (await res.json()) as {
       results?: Array<{ title: string; url: string; content: string }>;
     };

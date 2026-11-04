@@ -31,7 +31,7 @@ function banner(port: number) {
   console.log(
     aiConfigured()
       ? `   ✅ API key terdeteksi (model: ${config.openaiModel}${config.openaiBaseUrl ? `, provider: ${config.openaiBaseUrl}` : ", provider: OpenAI"})`
-      : `   ⚠️  OPENAI_API_KEY belum diisi — chat fallback, task ditolak.\n      Salin .env.example → .env lalu isi API key-mu.`
+      : `   ⚠️  OPENAI_API_KEY is not set — chat fallback, tasks rejected.\n      Copy .env.example → .env then fill in your API key.`
   );
   console.log();
 }

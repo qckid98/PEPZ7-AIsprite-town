@@ -7,12 +7,12 @@ import type { RouteRequest, RouteResponse } from "@pepz7/shared";
 // POST /api/route — LLM memilih agen paling tepat untuk sebuah task
 export const routeRoute = new Hono().post("/", async (c) => {
   if (!aiConfigured()) {
-    return c.json({ error: "OPENAI_API_KEY belum dikonfigurasi" }, 503);
+    return c.json({ error: "OPENAI_API_KEY is not configured" }, 503);
   }
 
   const body = await c.req.json<RouteRequest>();
   if (!body.title || !body.prompt) {
-    return c.json({ error: "title dan prompt wajib diisi" }, 400);
+    return c.json({ error: "title and prompt are required" }, 400);
   }
 
   try {
@@ -26,6 +26,6 @@ export const routeRoute = new Hono().post("/", async (c) => {
     return c.json(response);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    return c.json({ error: `Routing gagal: ${message}` }, 500);
+    return c.json({ error: `Routing failed: ${message}` }, 500);
   }
 });

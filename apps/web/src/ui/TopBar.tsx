@@ -29,9 +29,9 @@ export function TopBar() {
             ? "bg-blue-600 text-white"
             : "bg-white/90 backdrop-blur text-gray-700 hover:bg-white dark:bg-gray-800/90 dark:text-gray-200 dark:hover:bg-gray-700"
         }`}
-        title="Ruang Kendali (C)"
+        title="Control Room (C)"
       >
-        🎛 Ruang Kendali
+        🎛 Control Room
       </button>
 
       <div className="flex-1" />
@@ -40,7 +40,7 @@ export function TopBar() {
       <button
         onClick={toggleSound}
         className="w-9 h-9 rounded-full bg-white/90 backdrop-blur shadow text-sm pointer-events-auto hover:bg-white dark:bg-gray-800/90 dark:hover:bg-gray-700"
-        title={soundOn ? "Matikan suara (M)" : "Nyalakan suara (M)"}
+        title={soundOn ? "Mute sound (M)" : "Unmute sound (M)"}
       >
         {soundOn ? "🔔" : "🔕"}
       </button>
@@ -49,7 +49,7 @@ export function TopBar() {
       <button
         onClick={toggleDarkMode}
         className="w-9 h-9 rounded-full bg-white/90 backdrop-blur shadow text-sm pointer-events-auto hover:bg-white dark:bg-gray-800/90 dark:hover:bg-gray-700"
-        title={darkMode ? "Mode terang (D)" : "Mode gelap (D)"}
+        title={darkMode ? "Light mode (D)" : "Dark mode (D)"}
       >
         {darkMode ? "☀️" : "🌙"}
       </button>
@@ -64,7 +64,7 @@ export function TopBar() {
         <span
           className={`w-2 h-2 rounded-full ${aiConfigured ? "bg-emerald-500" : "bg-amber-500"}`}
         />
-        {aiConfigured ? "API AI dikonfigurasi" : "API key belum diisi"}
+        {aiConfigured ? "AI API configured" : "API key not set"}
       </div>
     </div>
   );
