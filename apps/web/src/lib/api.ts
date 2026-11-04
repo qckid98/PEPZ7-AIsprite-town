@@ -1,11 +1,14 @@
 import type {
   AgentInfo,
   ChatRequest,
+  CreateRoutineRequest,
   CreateTaskRequest,
   OutputFile,
+  Routine,
   RouteRequest,
   RouteResponse,
   Task,
+  UpdateRoutineRequest,
 } from "@pepz7/shared";
 
 // ---- REST client ke backend ----
@@ -36,4 +39,11 @@ export const api = {
     req<Task>(`/tasks/${id}/reject`, { method: "POST", body: JSON.stringify({ feedback }) }),
   outputs: () => req<OutputFile[]>("/outputs"),
   outputUrl: (name: string) => `/api/outputs/${encodeURIComponent(name)}`,
+  routines: () => req<Routine[]>("/routines"),
+  createRoutine: (payload: CreateRoutineRequest) =>
+    req<Routine>("/routines", { method: "POST", body: JSON.stringify(payload) }),
+  updateRoutine: (id: string, patch: UpdateRoutineRequest) =>
+    req<Routine>(`/routines/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
+  deleteRoutine: (id: string) =>
+    req<{ ok: boolean }>(`/routines/${id}`, { method: "DELETE" }),
 };

@@ -43,6 +43,7 @@ export type ServerEvent =
   | { type: "agent_status"; agentId: string; status: AgentStatus; task?: string | null }
   | { type: "agent_activity"; agentId: string; label: string }
   | { type: "task_update"; task: Task }
+  | { type: "routine_update"; routine: Routine }
   | { type: "chat_token"; agentId: string; token: string }
   | { type: "chat_done"; agentId: string; fullText: string }
   | { type: "chat_error"; agentId: string; error: string }
@@ -54,10 +55,35 @@ export interface CreateTaskRequest {
   agentId: string;
   title: string;
   prompt: string;
-  /** "auto" = biarkan LLM memilih agen yang tepat */
+  /** "auto" = let the LLM pick the right agent */
   autoRoute?: boolean;
-  /** true = hasil harus disetujui user sebelum final */
+  /** true = result must be approved by the user before final */
   needsApproval?: boolean;
+  /** Agent team: after this agent finishes, hand the result to the next agent in the chain */
+  chain?: string[];
+}
+
+export interface Routine {
+  id: string;
+  agentId: string; // "auto" = LLM routes it
+  title: string;
+  prompt: string;
+  intervalMinutes: number;
+  enabled: boolean;
+  lastRunAt?: string | null;
+  createdAt: string;
+}
+
+export interface CreateRoutineRequest {
+  agentId: string;
+  title: string;
+  prompt: string;
+  intervalMinutes: number;
+}
+
+export interface UpdateRoutineRequest {
+  enabled?: boolean;
+  intervalMinutes?: number;
 }
 
 export interface RouteRequest {

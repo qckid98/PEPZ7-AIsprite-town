@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { createTask, listTasks, approveTask, rejectTask } from "../tasks/queue.js";
+import { createTask, createTaskChain, listTasks, approveTask, rejectTask } from "../tasks/queue.js";
 import { AGENT_BY_ID, AGENTS } from "../agents/registry.js";
 import { createOpenAIProvider } from "../llm/openai.js";
 import { aiConfigured } from "../config.js";
@@ -21,6 +21,9 @@ export const tasksRoute = new Hono()
 
     let agentId = body.agentId;
 
+    // Team chain: beberapa agen berurutan
+    const chain = (body.chain ?? []).filter((id) => AGENT_BY_ID.has(id) && id !== agentId);
+
     // Auto-routing: LLM memilih agen
     if (body.autoRoute || !agentId || agentId === "auto") {
       try {
@@ -39,6 +42,9 @@ export const tasksRoute = new Hono()
 
     if (!AGENT_BY_ID.has(agentId)) {
       return c.json({ error: `Unknown agent '${agentId}'` }, 404);
+    }
+    if (chain.length > 0) {
+      return c.json(createTaskChain([agentId, ...chain], body.title, body.prompt, body.needsApproval ?? false), 201);
     }
     const task = createTask(agentId, body.title, body.prompt, body.needsApproval ?? false);
     return c.json(task, 201);

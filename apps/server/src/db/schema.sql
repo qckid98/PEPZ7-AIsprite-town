@@ -25,3 +25,14 @@ CREATE TABLE IF NOT EXISTS messages (
 
 CREATE INDEX IF NOT EXISTS idx_messages_agent ON messages(agent_id, id);
 CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);
+
+CREATE TABLE IF NOT EXISTS routines (
+  id TEXT PRIMARY KEY,
+  agent_id TEXT NOT NULL,               -- agent id atau 'auto'
+  title TEXT NOT NULL,
+  prompt TEXT NOT NULL,
+  interval_minutes INTEGER NOT NULL,
+  enabled INTEGER NOT NULL DEFAULT 1,
+  last_run_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);

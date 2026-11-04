@@ -77,6 +77,48 @@ export function createTask(
   return getTask(id)!;
 }
 
+/** Buat rantai task (agent team): agen 1 selesai → hasil diteruskan ke agen 2, dst. */
+export function createTaskChain(
+  agentIds: string[],
+  title: string,
+  prompt: string,
+  needsApproval = false
+): Task {
+  const [first, ...rest] = agentIds;
+  const task = createTask(first, title, prompt, needsApproval);
+  if (rest.length > 0) {
+    chainPending.set(task.id, { remaining: rest, title, prompt, needsApproval });
+  }
+  return task;
+}
+
+// Antrian chain: taskId -> sisa agen
+const chainPending = new Map<
+  string,
+  { remaining: string[]; title: string; prompt: string; needsApproval: boolean }
+>();
+
+/** Dipanggil saat task selesai — lanjutkan ke agen berikutnya bila ada chain. */
+function continueChain(finished: Task) {
+  const chain = chainPending.get(finished.id);
+  if (!chain) return;
+  if (finished.status !== "done" || !finished.result) {
+    chainPending.delete(finished.id);
+    return;
+  }
+  const [next, ...rest] = chain.remaining;
+  const handoffPrompt = `${chain.prompt}
+
+--- Result from the previous agent ---
+${finished.result}
+
+--- Your turn ---
+Continue this team task based on the result above. Add your expertise, then save the final deliverable with writeFile.`;
+  const nextTask = createTask(next, chain.title, handoffPrompt, chain.needsApproval);
+  chainPending.delete(finished.id);
+  if (rest.length > 0) chainPending.set(nextTask.id, { ...chain, remaining: rest });
+}
+
 export function getTask(id: string): Task | null {
   return withDbRetry(() => {
     const row = db.prepare("SELECT * FROM tasks WHERE id = ?").get(id) as TaskRow | undefined;
@@ -116,7 +158,10 @@ export function updateTaskStatus(
   );
 
   const task = getTask(id);
-  if (task) broadcast({ type: "task_update", task });
+  if (task) {
+    broadcast({ type: "task_update", task });
+    if (status === "done" || status === "failed") continueChain(task);
+  }
 }
 
 // ---- Approval workflow ----

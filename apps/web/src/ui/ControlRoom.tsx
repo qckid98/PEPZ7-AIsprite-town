@@ -3,7 +3,7 @@ import { useOfficeStore } from "../store/officeStore";
 import { useUIStore } from "../store/uiStore";
 import { api } from "../lib/api";
 import { MarkdownRenderer } from "./MarkdownRenderer";
-import type { OutputFile, Task } from "@pepz7/shared";
+import type { OutputFile, Routine, Task } from "@pepz7/shared";
 
 const STATUS_LABEL: Record<string, string> = {
   idle: "🟢 Idle",
@@ -32,8 +32,16 @@ export function ControlRoom() {
   const [title, setTitle] = useState("");
   const [prompt, setPrompt] = useState("");
   const [needsApproval, setNeedsApproval] = useState(false);
+  const [chain, setChain] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [routeInfo, setRouteInfo] = useState<string | null>(null);
+
+  // Routines
+  const [routines, setRoutines] = useState<Routine[]>([]);
+  const [rAgent, setRAgent] = useState<string>("auto");
+  const [rTitle, setRTitle] = useState("");
+  const [rPrompt, setRPrompt] = useState("");
+  const [rInterval, setRInterval] = useState(60);
 
   // File output
   const [outputs, setOutputs] = useState<OutputFile[]>([]);
@@ -44,7 +52,10 @@ export function ControlRoom() {
   const [rejectFeedback, setRejectFeedback] = useState("");
 
   useEffect(() => {
-    if (open) void refreshOutputs();
+    if (open) {
+      void refreshOutputs();
+      void refreshRoutines();
+    }
   }, [open, tasks]);
 
   if (!open) return null;
@@ -59,6 +70,44 @@ export function ControlRoom() {
     }
   }
 
+  async function refreshRoutines() {
+    try {
+      setRoutines(await api.routines());
+    } catch {
+      /* abaikan */
+    }
+  }
+
+  const toggleChainAgent = (id: string) =>
+    setChain((prev) => (prev.includes(id) ? prev.filter((a) => a !== id) : [...prev, id]));
+
+  const handleCreateRoutine = async () => {
+    if (!rTitle.trim() || !rPrompt.trim() || rInterval < 5) return;
+    try {
+      await api.createRoutine({
+        agentId: rAgent,
+        title: rTitle.trim(),
+        prompt: rPrompt.trim(),
+        intervalMinutes: rInterval,
+      });
+      setRTitle("");
+      setRPrompt("");
+      await refreshRoutines();
+    } catch (err) {
+      alert(`Failed to create routine: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+
+  const handleToggleRoutine = async (r: Routine) => {
+    await api.updateRoutine(r.id, { enabled: !r.enabled });
+    await refreshRoutines();
+  };
+
+  const handleDeleteRoutine = async (id: string) => {
+    await api.deleteRoutine(id);
+    await refreshRoutines();
+  };
+
   const handleSubmit = async () => {
     if (!title.trim() || !prompt.trim()) return;
     setSubmitting(true);
@@ -71,13 +120,19 @@ export function ControlRoom() {
         prompt: prompt.trim(),
         autoRoute: isAuto,
         needsApproval,
+        chain: chain.length > 0 ? chain : undefined,
       });
       const routedAgent = agents.get(task.agentId)?.info;
       if (isAuto && routedAgent) {
         setRouteInfo(`🤖 Auto-routed to ${routedAgent.name} (${routedAgent.role})`);
+      } else if (chain.length > 0) {
+        setRouteInfo(
+          `👥 Team chain: ${[task.agentId, ...chain].map((id) => agents.get(id)?.info.name ?? id).join(" → ")}`
+        );
       }
       setTitle("");
       setPrompt("");
+      setChain([]);
     } catch (err) {
       alert(`Failed to create task: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
@@ -173,6 +228,36 @@ export function ControlRoom() {
             ❓ Result must be approved by me before finalizing
           </label>
 
+          {/* Team chain picker */}
+          <div className="space-y-1">
+            <div className="text-[11px] font-semibold text-gray-600 dark:text-gray-300">
+              👥 Team chain (optional — result passed to the next agent):
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {agentList
+                .filter((a) => a.id !== selectedAgent)
+                .map((a) => {
+                  const idx = chain.indexOf(a.id);
+                  const active = idx !== -1;
+                  return (
+                    <button
+                      key={a.id}
+                      type="button"
+                      onClick={() => toggleChainAgent(a.id)}
+                      className={`px-2 py-1 rounded-full text-[10px] font-semibold border transition ${
+                        active
+                          ? "bg-purple-600 text-white border-purple-600"
+                          : "bg-white text-gray-600 border-gray-300 hover:border-purple-400 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
+                      }`}
+                    >
+                      {active ? `${idx + 2}. ` : ""}
+                      {a.name}
+                    </button>
+                  );
+                })}
+            </div>
+          </div>
+
           <button
             onClick={handleSubmit}
             disabled={submitting || !title.trim() || !prompt.trim()}
@@ -186,6 +271,86 @@ export function ControlRoom() {
               {routeInfo}
             </div>
           )}
+        </section>
+
+        {/* ---- Routines (scheduled tasks) ---- */}
+        <section className="space-y-2">
+          <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wide dark:text-gray-300">
+            ⏰ Routines ({routines.length})
+          </h3>
+          <select
+            value={rAgent}
+            onChange={(e) => setRAgent(e.target.value)}
+            className="w-full text-xs px-3 py-2 rounded-lg border border-gray-300 focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100"
+          >
+            <option value="auto">🤖 Auto (AI picks the best agent)</option>
+            {agentList.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name} ({a.role})
+              </option>
+            ))}
+          </select>
+          <input
+            value={rTitle}
+            onChange={(e) => setRTitle(e.target.value)}
+            placeholder="Routine title, e.g.: Daily market scan"
+            className="w-full text-xs px-3 py-2 rounded-lg border border-gray-300 focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100"
+          />
+          <textarea
+            value={rPrompt}
+            onChange={(e) => setRPrompt(e.target.value)}
+            placeholder="Instructions executed on every run..."
+            rows={2}
+            className="w-full text-xs px-3 py-2 rounded-lg border border-gray-300 focus:outline-none focus:border-blue-500 resize-none dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100"
+          />
+          <div className="flex gap-2 items-center">
+            <input
+              type="number"
+              min={5}
+              value={rInterval}
+              onChange={(e) => setRInterval(Number(e.target.value))}
+              className="w-20 text-xs px-2 py-2 rounded-lg border border-gray-300 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100"
+            />
+            <span className="text-[11px] text-gray-500 dark:text-gray-400">minutes</span>
+            <button
+              onClick={handleCreateRoutine}
+              disabled={!rTitle.trim() || !rPrompt.trim() || rInterval < 5}
+              className="flex-1 py-2 rounded-lg bg-purple-600 text-white text-xs font-bold hover:bg-purple-700 disabled:opacity-40 transition"
+            >
+              ⏰ Add Routine
+            </button>
+          </div>
+
+          {routines.map((r) => (
+            <div
+              key={r.id}
+              className="flex items-center gap-2 text-[11px] px-3 py-2 rounded-lg bg-gray-50 border border-gray-200 dark:bg-gray-800 dark:border-gray-700"
+            >
+              <button
+                onClick={() => handleToggleRoutine(r)}
+                title={r.enabled ? "Pause" : "Resume"}
+                className="shrink-0"
+              >
+                {r.enabled ? "⏸" : "▶️"}
+              </button>
+              <div className="flex-1 min-w-0">
+                <div className="font-semibold truncate text-gray-700 dark:text-gray-200">
+                  {r.title}
+                </div>
+                <div className="text-gray-400">
+                  every {r.intervalMinutes}m · {r.agentId === "auto" ? "auto" : agents.get(r.agentId)?.info.name ?? r.agentId}
+                  {r.lastRunAt && ` · last: ${r.lastRunAt.slice(11, 16)}`}
+                </div>
+              </div>
+              <button
+                onClick={() => handleDeleteRoutine(r.id)}
+                className="text-gray-400 hover:text-red-500 shrink-0"
+                title="Delete"
+              >
+                🗑
+              </button>
+            </div>
+          ))}
         </section>
 
         {/* ---- File hasil kerja ---- */}

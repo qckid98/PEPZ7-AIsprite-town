@@ -8,6 +8,8 @@ import { tasksRoute, taskActionRoute } from "./routes/tasks.js";
 import { eventsRoute } from "./routes/events.js";
 import { routeRoute } from "./routes/route.js";
 import { outputsRoute } from "./routes/outputs.js";
+import { routinesRoute } from "./routes/routines.js";
+import { startRoutineScheduler } from "./routines/store.js";
 
 const app = new Hono();
 
@@ -20,6 +22,7 @@ app.route("/api/tasks", taskActionRoute);
 app.route("/api/events", eventsRoute);
 app.route("/api/route", routeRoute);
 app.route("/api/outputs", outputsRoute);
+app.route("/api/routines", routinesRoute);
 
 app.get("/api/health", (c) =>
   c.json({ ok: true, aiConfigured: aiConfigured(), port: config.port })
@@ -70,3 +73,4 @@ function start(attempt = 1) {
 }
 
 start();
+startRoutineScheduler();
