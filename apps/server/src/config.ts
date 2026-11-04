@@ -16,7 +16,7 @@ export const config = {
   openaiBaseUrl: process.env.OPENAI_BASE_URL ?? "", // kosong = api.openai.com
   openaiModel: process.env.OPENAI_MODEL ?? "gpt-4o",
   openaiModelMini: process.env.OPENAI_MODEL_MINI ?? "gpt-4o-mini",
-  tavilyApiKey: process.env.TAVILY_API_KEY ?? "",
+  wigoloBaseUrl: process.env.WIGOLO_BASE_URL ?? "http://127.0.0.1:3333",
   serverRoot,
   get dbPath() {
     return path.join(this.serverRoot, "data", "pepz7.db");
