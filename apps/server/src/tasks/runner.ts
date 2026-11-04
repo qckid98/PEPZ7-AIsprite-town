@@ -22,7 +22,7 @@ interface Deps {
   getTask: (id: string) => Task | null;
 }
 
-const TASK_TIMEOUT_MS = 300_000; // 5 menit maksimal per task
+const TASK_TIMEOUT_MS = 600_000; // 10 menit maksimal per task (wigolo search ~9 dtk/query)
 
 function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
   return Promise.race([

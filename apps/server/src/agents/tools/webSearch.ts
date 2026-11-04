@@ -11,6 +11,7 @@ import { config } from "../../config.js";
 interface WigoloResult {
   title?: string;
   url?: string;
+  snippet?: string;
   excerpt?: string;
   content?: string;
 }
@@ -38,7 +39,7 @@ export const webSearchTool: ToolDef = {
       const results = data.results ?? [];
       if (results.length === 0) return "No results found.";
       return results
-        .map((r, i) => `${i + 1}. ${r.title ?? "(untitled)"}\n${r.url ?? ""}\n${r.excerpt ?? r.content ?? ""}`)
+        .map((r, i) => `${i + 1}. ${r.title ?? "(untitled)"}\n${r.url ?? ""}\n${r.snippet ?? r.excerpt ?? r.content ?? ""}`)
         .join("\n\n");
     } catch {
       return "Web search is unavailable (wigolo daemon is not running). Start it with `npx wigolo init` then `wigolo serve`. Continue with your existing knowledge and mention this limitation.";
