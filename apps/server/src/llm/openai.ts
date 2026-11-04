@@ -55,7 +55,7 @@ export function createOpenAIProvider(): LLMProvider {
       return full;
     },
 
-    async runWithTools({ model, system, prompt, tools, maxIterations = 8, onActivity }) {
+    async runWithTools({ model, system, prompt, tools, maxIterations = 12, onActivity }) {
       onActivity?.("🧠 Thinking...");
       const openaiTools: OpenAI.ChatCompletionTool[] = tools.map((t) => ({
         type: "function",
