@@ -82,6 +82,8 @@ function handleEvent(ev: ServerEvent) {
       office.upsertTask(ev.task);
       if (ev.task.status === "done") scene?.agentStopWorking(ev.task.agentId, true);
       if (ev.task.status === "failed") scene?.agentStopWorking(ev.task.agentId, false);
+      if (ev.task.status === "waiting_approval")
+        scene?.agentChatBubble(ev.task.agentId, "❓ Hasil siap — menunggu persetujuanmu!");
       break;
     }
 

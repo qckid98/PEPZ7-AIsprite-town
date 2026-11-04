@@ -15,7 +15,7 @@ export interface AgentInfo {
   currentTask?: string | null;
 }
 
-export type TaskStatus = "queued" | "running" | "done" | "failed";
+export type TaskStatus = "queued" | "running" | "waiting_approval" | "done" | "failed";
 
 export interface Task {
   id: string;
@@ -25,6 +25,9 @@ export interface Task {
   status: TaskStatus;
   result?: string | null;
   error?: string | null;
+  needsApproval?: boolean;
+  feedback?: string | null;
+  outputFiles?: string[];
   createdAt: string;
   finishedAt?: string | null;
 }
@@ -50,6 +53,30 @@ export interface CreateTaskRequest {
   agentId: string;
   title: string;
   prompt: string;
+  /** "auto" = biarkan LLM memilih agen yang tepat */
+  autoRoute?: boolean;
+  /** true = hasil harus disetujui user sebelum final */
+  needsApproval?: boolean;
+}
+
+export interface RouteRequest {
+  title: string;
+  prompt: string;
+}
+
+export interface RouteResponse {
+  agentId: string;
+  reason: string;
+}
+
+export interface RejectTaskRequest {
+  feedback?: string;
+}
+
+export interface OutputFile {
+  name: string;
+  size: number;
+  modifiedAt: string;
 }
 
 export interface ChatRequest {

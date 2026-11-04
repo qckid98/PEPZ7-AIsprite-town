@@ -6,6 +6,7 @@ import { runTask } from "./runner.js";
 // ============================================================
 // Task queue — antrian in-memory + persist ke SQLite.
 // Satu task dieksekusi dalam satu waktu (single player).
+// Dukung approval workflow: hasil bisa menunggu persetujuan user.
 // ============================================================
 
 let queue: string[] = [];
@@ -33,6 +34,9 @@ interface TaskRow {
   status: string;
   result: string | null;
   error: string | null;
+  needs_approval: number;
+  feedback: string | null;
+  output_files: string | null;
   created_at: string;
   finished_at: string | null;
 }
@@ -46,17 +50,25 @@ function rowToTask(r: TaskRow): Task {
     status: r.status as TaskStatus,
     result: r.result,
     error: r.error,
+    needsApproval: r.needs_approval === 1,
+    feedback: r.feedback,
+    outputFiles: r.output_files ? (JSON.parse(r.output_files) as string[]) : [],
     createdAt: r.created_at,
     finishedAt: r.finished_at,
   };
 }
 
-export function createTask(agentId: string, title: string, prompt: string): Task {
+export function createTask(
+  agentId: string,
+  title: string,
+  prompt: string,
+  needsApproval = false
+): Task {
   const id = `task_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   withDbRetry(() =>
     db.prepare(
-      "INSERT INTO tasks (id, agent_id, title, prompt, status) VALUES (?, ?, ?, ?, 'queued')"
-    ).run(id, agentId, title, prompt)
+      "INSERT INTO tasks (id, agent_id, title, prompt, status, needs_approval) VALUES (?, ?, ?, ?, 'queued', ?)"
+    ).run(id, agentId, title, prompt, needsApproval ? 1 : 0)
   );
 
   queue.push(id);
@@ -84,19 +96,54 @@ export function listTasks(limit = 50): Task[] {
 export function updateTaskStatus(
   id: string,
   status: TaskStatus,
-  extra?: { result?: string; error?: string }
+  extra?: { result?: string; error?: string; outputFiles?: string[] }
 ) {
   const finished = status === "done" || status === "failed";
   withDbRetry(() =>
     db.prepare(
       `UPDATE tasks SET status = ?, result = COALESCE(?, result), error = COALESCE(?, error),
+       output_files = COALESCE(?, output_files),
        finished_at = CASE WHEN ? THEN datetime('now') ELSE finished_at END
        WHERE id = ?`
-    ).run(status, extra?.result ?? null, extra?.error ?? null, finished ? 1 : 0, id)
+    ).run(
+      status,
+      extra?.result ?? null,
+      extra?.error ?? null,
+      extra?.outputFiles ? JSON.stringify(extra.outputFiles) : null,
+      finished ? 1 : 0,
+      id
+    )
   );
 
   const task = getTask(id);
   if (task) broadcast({ type: "task_update", task });
+}
+
+// ---- Approval workflow ----
+
+export function approveTask(id: string): Task | null {
+  const task = getTask(id);
+  if (!task || task.status !== "waiting_approval") return null;
+  updateTaskStatus(id, "done");
+  return getTask(id);
+}
+
+export function rejectTask(id: string, feedback: string): Task | null {
+  const task = getTask(id);
+  if (!task || task.status !== "waiting_approval") return null;
+  withDbRetry(() =>
+    db.prepare("UPDATE tasks SET feedback = ?, status = 'queued', finished_at = NULL WHERE id = ?").run(
+      feedback,
+      id
+    )
+  );
+  // Masukkan kembali ke antrian dengan prompt yang diperbarui
+  const updated = getTask(id)!;
+  const revisedPrompt = `${updated.prompt}\n\n--- Revisi dari user ---\n${feedback}`;
+  withDbRetry(() => db.prepare("UPDATE tasks SET prompt = ? WHERE id = ?").run(revisedPrompt, id));
+  queue.push(id);
+  void pump();
+  return getTask(id);
 }
 
 async function pump() {

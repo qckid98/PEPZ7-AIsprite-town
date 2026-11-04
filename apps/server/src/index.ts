@@ -4,8 +4,10 @@ import { cors } from "hono/cors";
 import { config, aiConfigured } from "./config.js";
 import { agentsRoute } from "./routes/agents.js";
 import { chatRoute } from "./routes/chat.js";
-import { tasksRoute } from "./routes/tasks.js";
+import { tasksRoute, taskActionRoute } from "./routes/tasks.js";
 import { eventsRoute } from "./routes/events.js";
+import { routeRoute } from "./routes/route.js";
+import { outputsRoute } from "./routes/outputs.js";
 
 const app = new Hono();
 
@@ -14,7 +16,10 @@ app.use("*", cors());
 app.route("/api/agents", agentsRoute);
 app.route("/api/chat", chatRoute);
 app.route("/api/tasks", tasksRoute);
+app.route("/api/tasks", taskActionRoute);
 app.route("/api/events", eventsRoute);
+app.route("/api/route", routeRoute);
+app.route("/api/outputs", outputsRoute);
 
 app.get("/api/health", (c) =>
   c.json({ ok: true, aiConfigured: aiConfigured(), port: config.port })

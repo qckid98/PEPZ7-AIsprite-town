@@ -1,4 +1,12 @@
-import type { AgentInfo, ChatRequest, CreateTaskRequest, Task } from "@pepz7/shared";
+import type {
+  AgentInfo,
+  ChatRequest,
+  CreateTaskRequest,
+  OutputFile,
+  RouteRequest,
+  RouteResponse,
+  Task,
+} from "@pepz7/shared";
 
 // ---- REST client ke backend ----
 
@@ -21,4 +29,11 @@ export const api = {
     req<{ ok: boolean }>("/chat", { method: "POST", body: JSON.stringify(payload) }),
   createTask: (payload: CreateTaskRequest) =>
     req<Task>("/tasks", { method: "POST", body: JSON.stringify(payload) }),
+  routeTask: (payload: RouteRequest) =>
+    req<RouteResponse>("/route", { method: "POST", body: JSON.stringify(payload) }),
+  approveTask: (id: string) => req<Task>(`/tasks/${id}/approve`, { method: "POST" }),
+  rejectTask: (id: string, feedback: string) =>
+    req<Task>(`/tasks/${id}/reject`, { method: "POST", body: JSON.stringify({ feedback }) }),
+  outputs: () => req<OutputFile[]>("/outputs"),
+  outputUrl: (name: string) => `/api/outputs/${encodeURIComponent(name)}`,
 };

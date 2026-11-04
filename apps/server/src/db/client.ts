@@ -37,6 +37,17 @@ export function reopenDb() {
 const schema = fs.readFileSync(path.join(__dirname, "schema.sql"), "utf-8");
 db.exec(schema);
 
+// Migrasi ringan: tambah kolom baru jika DB lama belum punya
+function ensureColumn(table: string, column: string, ddl: string) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+  if (!cols.some((c) => c.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${ddl}`);
+  }
+}
+ensureColumn("tasks", "needs_approval", "needs_approval INTEGER NOT NULL DEFAULT 0");
+ensureColumn("tasks", "feedback", "feedback TEXT");
+ensureColumn("tasks", "output_files", "output_files TEXT");
+
 // ---- Messages ----
 
 export function saveMessage(agentId: string, role: "user" | "assistant", content: string) {

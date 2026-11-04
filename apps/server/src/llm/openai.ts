@@ -97,6 +97,33 @@ export function createOpenAIProvider(): LLMProvider {
 
       throw new Error("Task melebihi batas iterasi tool");
     },
+
+    async routeTask({ title, prompt, agents }) {
+      const roster = agents.map((a) => `- ${a.id}: ${a.name} (${a.role})`).join("\n");
+      const system = `Kamu router task untuk kantor agen AI. Pilih SATU agen paling tepat.
+
+Daftar agen:
+${roster}
+
+Balas HANYA JSON valid: {"agentId":"<id>","reason":"<alasan singkat>"}`;
+
+      const text = await this.streamChat({
+        model: config.openaiModelMini,
+        system,
+        messages: [{ role: "user", content: `Judul: ${title}\n\nInstruksi: ${prompt}` }],
+        onToken: () => {},
+      });
+
+      // Ekstrak JSON dari respons (toleran terhadap teks di sekitarnya)
+      const match = text.match(/\{[\s\S]*"agentId"[\s\S]*\}/);
+      if (!match) throw new Error(`Router tidak mengembalikan JSON: ${text.slice(0, 120)}`);
+      const parsed = JSON.parse(match[0]) as { agentId: string; reason?: string };
+
+      const valid = agents.some((a) => a.id === parsed.agentId);
+      if (!valid) throw new Error(`Router memilih agen tidak dikenal: ${parsed.agentId}`);
+
+      return { agentId: parsed.agentId, reason: parsed.reason ?? "" };
+    },
   };
 }
 

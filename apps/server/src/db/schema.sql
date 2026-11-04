@@ -5,9 +5,12 @@ CREATE TABLE IF NOT EXISTS tasks (
   agent_id TEXT NOT NULL,
   title TEXT NOT NULL,
   prompt TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'queued',  -- queued | running | done | failed
+  status TEXT NOT NULL DEFAULT 'queued',  -- queued | running | waiting_approval | done | failed
   result TEXT,
   error TEXT,
+  needs_approval INTEGER NOT NULL DEFAULT 0,
+  feedback TEXT,
+  output_files TEXT,                      -- JSON array nama file
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   finished_at TEXT
 );

@@ -38,4 +38,11 @@ export interface LLMProvider {
     }>;
     maxIterations?: number;
   }): Promise<string>;
+
+  /** Pilih agen paling tepat untuk sebuah task (auto-routing). */
+  routeTask(opts: {
+    title: string;
+    prompt: string;
+    agents: Array<{ id: string; name: string; role: string }>;
+  }): Promise<{ agentId: string; reason: string }>;
 }
