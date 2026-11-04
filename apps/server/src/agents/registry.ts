@@ -71,7 +71,7 @@ export const AGENTS: AgentDef[] = [
     color: 0xeab308,
     model: config.openaiModelMini,
     persona: `${BASE_PERSONA}\nYou are Sari, a stock market analyst. Careful, data-driven, and you always remind users that your analysis is not financial advice.`,
-    tools: ["webSearch"],
+    tools: ["webSearch", "writeFile"],
   },
   {
     id: "pakbos",
