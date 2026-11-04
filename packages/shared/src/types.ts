@@ -41,6 +41,7 @@ export interface ChatMessage {
 
 export type ServerEvent =
   | { type: "agent_status"; agentId: string; status: AgentStatus; task?: string | null }
+  | { type: "agent_activity"; agentId: string; label: string }
   | { type: "task_update"; task: Task }
   | { type: "chat_token"; agentId: string; token: string }
   | { type: "chat_done"; agentId: string; fullText: string }

@@ -95,6 +95,7 @@ Kamu sedang mengerjakan sebuah TASK nyata. Aturan:
         system,
         prompt: `Judul task: ${task.title}\n\nInstruksi:\n${task.prompt}`,
         tools,
+        onActivity: (label) => broadcast({ type: "agent_activity", agentId: agent.id, label }),
       }),
       TASK_TIMEOUT_MS,
       `Task "${task.title}"`

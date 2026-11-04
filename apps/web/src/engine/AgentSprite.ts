@@ -88,10 +88,33 @@ export class AgentSprite {
     this.syncScreenPos();
   }
 
-  private drawBody(color: number) {
+  private drawBody(color: number, seated = false) {
     const g = this.body;
     g.clear();
-    // Bayangan
+    if (seated) {
+      // ---- Pose duduk di kursi (lebih pendek dari berdiri) ----
+      g.ellipse(0, 34, 10, 4).fill({ color: 0x000000, alpha: 0.18 });
+      // Kursi: sandaran + dudukan kayu
+      g.rect(-9, 14, 3, 18).fill(0x6b5138);
+      g.rect(-8, 28, 16, 4).fill(0x8a6a48);
+      // Kaki menekuk ke depan
+      g.rect(-6, 24, 5, 5).fill(0x374151);
+      g.rect(1, 24, 5, 5).fill(0x374151);
+      g.rect(-6, 28, 5, 4).fill(0x1f2937); // sepatu
+      g.rect(1, 28, 5, 4).fill(0x1f2937);
+      // Badan (baju warna divisi)
+      g.rect(-8, 14, 16, 14).fill(color);
+      g.rect(-8, 14, 16, 3).fill({ color: 0xffffff, alpha: 0.25 });
+      // Tangan ke depan (mengetik)
+      g.rect(-11, 18, 3, 8).fill(0xfbbf24);
+      g.rect(8, 18, 3, 8).fill(0xfbbf24);
+      // Kepala
+      g.rect(-7, 0, 14, 14).fill(0xfbbf24);
+      g.rect(-7, 0, 14, 5).fill(0x4b3621); // rambut
+      g.rect(-4, 7, 2, 3).fill(0x111827);
+      g.rect(2, 7, 2, 3).fill(0x111827);
+      return;
+    }
     g.ellipse(0, 34, 10, 4).fill({ color: 0x000000, alpha: 0.18 });
     // Kaki
     g.rect(-6, 24, 5, 8).fill(0x374151);
@@ -118,7 +141,14 @@ export class AgentSprite {
     this.statusDot.circle(0, 0, 3.5).stroke({ color: 0xffffff, width: 1 });
   }
 
+  private seated = false;
+
   setAnimState(state: AgentAnimState) {
+    const wasSeated = this.seated;
+    this.seated = state === "type";
+    if (wasSeated !== this.seated) {
+      this.drawBody(this.info.color, this.seated);
+    }
     this.animState = state;
   }
 

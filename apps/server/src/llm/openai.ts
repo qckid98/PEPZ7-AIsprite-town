@@ -10,6 +10,20 @@ import { config } from "../config.js";
 
 const MAX_RETRY = 3;
 
+// Label aktivitas per tool (untuk bubble live di atas agen)
+function activityLabel(toolName: string): string {
+  switch (toolName) {
+    case "webSearch":
+      return "🔍 Mencari di web...";
+    case "readUrl":
+      return "📄 Mengambil konten web...";
+    case "writeFile":
+      return "💾 Menulis file...";
+    default:
+      return `⚙️ Memakai ${toolName}...`;
+  }
+}
+
 export function createOpenAIProvider(): LLMProvider {
   const client = new OpenAI({
     apiKey: config.openaiApiKey,
@@ -41,7 +55,8 @@ export function createOpenAIProvider(): LLMProvider {
       return full;
     },
 
-    async runWithTools({ model, system, prompt, tools, maxIterations = 8 }) {
+    async runWithTools({ model, system, prompt, tools, maxIterations = 8, onActivity }) {
+      onActivity?.("🧠 Berpikir...");
       const openaiTools: OpenAI.ChatCompletionTool[] = tools.map((t) => ({
         type: "function",
         function: {
@@ -76,6 +91,7 @@ export function createOpenAIProvider(): LLMProvider {
         for (const call of toolCalls) {
           if (call.type !== "function") continue;
           const tool = tools.find((t) => t.name === call.function.name);
+          onActivity?.(activityLabel(call.function.name));
           let result: string;
           if (!tool) {
             result = `Error: tool '${call.function.name}' tidak ditemukan`;

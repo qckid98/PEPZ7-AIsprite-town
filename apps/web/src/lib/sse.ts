@@ -79,6 +79,10 @@ function handleEvent(ev: ServerEvent) {
       if (ev.status === "working") scene?.agentStartWorking(ev.agentId, ev.task ?? undefined);
       break;
 
+    case "agent_activity":
+      scene?.agentChatBubble(ev.agentId, ev.label);
+      break;
+
     case "task_update": {
       office.upsertTask(ev.task);
       if (ev.task.status === "done") {

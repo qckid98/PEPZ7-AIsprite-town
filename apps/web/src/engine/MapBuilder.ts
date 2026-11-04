@@ -9,11 +9,11 @@ import { gridToIso, TILE_W, TILE_H } from "./IsoMath";
 // meja placeholder, dan label nama ruangan.
 // ============================================================
 
-const FLOOR_A = 0xe8e4da;
-const FLOOR_B = 0xdfdacf;
-const WALL_LEFT = 0xb8b2a6;
-const WALL_RIGHT = 0xa39c8e;
-const WALL_TOP = 0xd6d0c4;
+const FLOOR_A = 0xefe6d5;
+const FLOOR_B = 0xe6dac6;
+const WALL_LEFT = 0xc4a882;
+const WALL_RIGHT = 0xa88d68;
+const WALL_TOP = 0xe3d3b8;
 const WALL_H = 26; // tinggi tembok (px)
 const DOOR_COLOR = 0x8d6e63;
 
@@ -53,8 +53,8 @@ function drawWall(g: Graphics, x: number, y: number) {
 
 function drawDesk(g: Graphics, x: number, y: number) {
   const h = 14;
-  // Permukaan meja
-  drawDiamond(g, x, y - h + TILE_H / 4, 0x9c7a5b);
+  // Permukaan meja kayu hangat
+  drawDiamond(g, x, y - h + TILE_H / 4, 0xb08a5e);
   // Kaki/sisi
   g.poly([
     x - TILE_W / 3,
@@ -66,7 +66,7 @@ function drawDesk(g: Graphics, x: number, y: number) {
     x - TILE_W / 3,
     y + TILE_H / 2.4,
   ]);
-  g.fill(0x7a5f45);
+  g.fill(0x8a6a48);
   g.poly([
     x + TILE_W / 3,
     y - h + TILE_H / 2.4,
@@ -77,10 +77,64 @@ function drawDesk(g: Graphics, x: number, y: number) {
     x + TILE_W / 3,
     y + TILE_H / 2.4,
   ]);
-  g.fill(0x6b5138);
-  // Monitor kecil
-  g.rect(x - 6, y - h - 10, 12, 9).fill(0x1f2937);
-  g.rect(x - 5, y - h - 9, 10, 7).fill(0x38bdf8);
+  g.fill(0x75573a);
+
+  // ---- Monitor CRT (body tebal krem, layar hijau glow) ----
+  const mx = x - 7;
+  const my = y - h - 16;
+  // Glow hangat di sekitar layar
+  g.ellipse(mx + 7, my + 6, 14, 10).fill({ color: 0xffe9a8, alpha: 0.18 });
+  // Body CRT
+  g.roundRect(mx, my, 14, 12, 2).fill(0xe8dcc0);
+  g.roundRect(mx, my, 14, 12, 2).stroke({ color: 0xb5a582, width: 1 });
+  // Layar
+  g.rect(mx + 2, my + 2, 10, 7).fill(0x2e4a3a);
+  g.rect(mx + 3, my + 3, 8, 2).fill(0x9fe8b0); // baris "teks" menyala
+  g.rect(mx + 3, my + 6, 5, 1).fill({ color: 0x9fe8b0, alpha: 0.7 });
+  // Kaki monitor
+  g.rect(mx + 4, my + 12, 6, 2).fill(0xcbbb98);
+  // Keyboard
+  g.poly([
+    x - 5,
+    y - h + 8,
+    x + 3,
+    y - h + 11,
+    x + 6,
+    y - h + 8,
+    x - 2,
+    y - h + 5,
+  ]);
+  g.fill(0xd9cbaa);
+
+  // ---- Lampu meja kecil dengan glow hangat ----
+  const lx = x + 12;
+  const ly = y - h - 2;
+  g.circle(lx, ly - 8, 9).fill({ color: 0xffd98a, alpha: 0.22 });
+  g.rect(lx - 1, ly - 6, 2, 8).fill(0x6b5138);
+  g.poly([lx - 4, ly - 6, lx + 4, ly - 6, lx + 2, ly - 10, lx - 2, ly - 10]).fill(0xf2b84b);
+  g.circle(lx, ly - 6, 1.5).fill(0xfff3c4);
+}
+
+/** Bookshelf digambar menempel di tembok belakang ruangan. */
+function drawBookshelf(g: Graphics, x: number, y: number) {
+  const w = 26;
+  const h = 22;
+  const top = y - WALL_H - h + 6;
+  // Rak kayu
+  g.rect(x - w / 2, top, w, h).fill(0x8a6a48);
+  g.rect(x - w / 2, top, w, h).stroke({ color: 0x6b5138, width: 1 });
+  // Dua baris buku berwarna
+  const BOOK_COLORS = [0xc0574f, 0x4f7dc0, 0x5da35d, 0xd9a441, 0x8e6bb5, 0xc98a5a];
+  for (let row = 0; row < 2; row++) {
+    const shelfY = top + 3 + row * 10;
+    g.rect(x - w / 2 + 2, shelfY + 7, w - 4, 1.5).fill(0x6b5138); // papan rak
+    for (let i = 0; i < 6; i++) {
+      const bh = 5 + ((i * 7 + row * 3) % 3);
+      g.rect(x - w / 2 + 3 + i * 3.5, shelfY + 7 - bh, 3, bh).fill(
+        BOOK_COLORS[(i + row * 2) % BOOK_COLORS.length]
+      );
+    }
+  }
 }
 
 /** Pohon pixel-art sederhana untuk halaman kantor. */
@@ -162,6 +216,20 @@ export function buildMap(): { container: Container; bounds: { w: number; h: numb
 
   container.addChild(floor, walls, furniture);
   container.sortableChildren = true;
+
+  // ---- Bookshelf di tembok belakang tiap ruangan ----
+  const shelves = new Graphics();
+  for (const room of ROOMS) {
+    // Tembok tepat di atas baris pertama ruangan; taruh 2 rak berjarak
+    const spots = [room.x + 1, room.x + room.w - 2];
+    for (const sx of spots) {
+      const sy = room.y - 1;
+      if (tiles[sy]?.[sx] !== "wall") continue;
+      const iso = gridToIso({ x: sx, y: sy });
+      drawBookshelf(shelves, iso.x, iso.y);
+    }
+  }
+  container.addChild(shelves);
 
   // ---- Hiasan halaman (pohon, lampu, bangku di koridor) ----
   const decor = new Graphics();

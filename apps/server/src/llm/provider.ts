@@ -37,6 +37,8 @@ export interface LLMProvider {
       execute: (args: Record<string, unknown>) => Promise<string>;
     }>;
     maxIterations?: number;
+    /** Dipanggil saat agen mulai berpikir / memakai tool (untuk label aktivitas live). */
+    onActivity?: (label: string) => void;
   }): Promise<string>;
 
   /** Pilih agen paling tepat untuk sebuah task (auto-routing). */
