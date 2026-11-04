@@ -35,7 +35,7 @@ export function ChatPanel() {
   };
 
   return (
-    <div className="absolute top-16 right-3 bottom-16 w-80 z-30 bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-gray-200">
+    <div className="absolute top-16 right-3 bottom-16 w-80 z-30 bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-gray-200 dark:bg-gray-900 dark:border-gray-700">
       {/* Header */}
       <div className="flex items-center gap-3 px-4 py-3 bg-gray-800 text-white">
         <div
@@ -59,7 +59,7 @@ export function ChatPanel() {
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto p-3 space-y-2 bg-gray-50">
+      <div className="flex-1 overflow-y-auto p-3 space-y-2 bg-gray-50 dark:bg-gray-800">
         {messages.length === 0 && !partial && (
           <div className="text-center text-xs text-gray-400 mt-8">
             Mulai percakapan dengan {agent.name} 👋
@@ -71,7 +71,7 @@ export function ChatPanel() {
               className={`max-w-[85%] px-3 py-2 rounded-2xl text-xs ${
                 m.role === "user"
                   ? "bg-blue-600 text-white rounded-br-sm whitespace-pre-wrap"
-                  : "bg-white text-gray-800 shadow rounded-bl-sm"
+                  : "bg-white text-gray-800 shadow rounded-bl-sm dark:bg-gray-700 dark:text-gray-100"
               }`}
             >
               {m.role === "user" ? m.content : <MarkdownRenderer text={m.content} />}
@@ -80,7 +80,7 @@ export function ChatPanel() {
         ))}
         {partial !== undefined && (
           <div className="flex justify-start">
-            <div className="max-w-[85%] px-3 py-2 rounded-2xl rounded-bl-sm text-xs bg-white text-gray-800 shadow">
+            <div className="max-w-[85%] px-3 py-2 rounded-2xl rounded-bl-sm text-xs bg-white text-gray-800 shadow dark:bg-gray-700 dark:text-gray-100">
               <MarkdownRenderer text={partial} />
               <span className="inline-block w-1.5 h-3 bg-gray-400 animate-pulse ml-0.5" />
             </div>
@@ -88,7 +88,7 @@ export function ChatPanel() {
         )}
         {isSending && partial === undefined && (
           <div className="flex justify-start">
-            <div className="px-3 py-2 rounded-2xl bg-white shadow text-xs text-gray-400">
+            <div className="px-3 py-2 rounded-2xl bg-white shadow text-xs text-gray-400 dark:bg-gray-700">
               mengetik...
             </div>
           </div>
@@ -97,13 +97,13 @@ export function ChatPanel() {
       </div>
 
       {/* Input */}
-      <div className="p-3 border-t border-gray-200 flex gap-2">
+      <div className="p-3 border-t border-gray-200 flex gap-2 dark:border-gray-700">
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && handleSend()}
           placeholder={`Chat ${agent.name}...`}
-          className="flex-1 text-xs px-3 py-2 rounded-full border border-gray-300 focus:outline-none focus:border-blue-500"
+          className="flex-1 text-xs px-3 py-2 rounded-full border border-gray-300 focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100"
         />
         <button
           onClick={handleSend}

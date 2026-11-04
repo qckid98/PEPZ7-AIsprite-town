@@ -1,6 +1,7 @@
 import type { ServerEvent } from "@pepz7/shared";
 import { useOfficeStore } from "../store/officeStore";
 import { useChatStore } from "../store/chatStore";
+import { playTaskDone, playApprovalNeeded, playTaskFailed } from "./sound";
 
 // ============================================================
 // SSE client — subscribe /api/events, teruskan ke store & scene.
@@ -80,10 +81,18 @@ function handleEvent(ev: ServerEvent) {
 
     case "task_update": {
       office.upsertTask(ev.task);
-      if (ev.task.status === "done") scene?.agentStopWorking(ev.task.agentId, true);
-      if (ev.task.status === "failed") scene?.agentStopWorking(ev.task.agentId, false);
-      if (ev.task.status === "waiting_approval")
+      if (ev.task.status === "done") {
+        scene?.agentStopWorking(ev.task.agentId, true);
+        playTaskDone();
+      }
+      if (ev.task.status === "failed") {
+        scene?.agentStopWorking(ev.task.agentId, false);
+        playTaskFailed();
+      }
+      if (ev.task.status === "waiting_approval") {
         scene?.agentChatBubble(ev.task.agentId, "❓ Hasil siap — menunggu persetujuanmu!");
+        playApprovalNeeded();
+      }
       break;
     }
 

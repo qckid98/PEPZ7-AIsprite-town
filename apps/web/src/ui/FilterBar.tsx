@@ -16,7 +16,7 @@ export function FilterBar() {
         className={`px-3 py-1.5 rounded-full text-[11px] font-semibold shadow transition ${
           activeFilter === null
             ? "bg-gray-800 text-white"
-            : "bg-white/90 text-gray-600 hover:bg-white"
+            : "bg-white/90 text-gray-600 hover:bg-white dark:bg-gray-800/90 dark:text-gray-200 dark:hover:bg-gray-700"
         }`}
       >
         Seluruh kantor
@@ -28,7 +28,7 @@ export function FilterBar() {
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold shadow transition ${
             activeFilter === room.division
               ? "bg-gray-800 text-white"
-              : "bg-white/90 text-gray-600 hover:bg-white"
+              : "bg-white/90 text-gray-600 hover:bg-white dark:bg-gray-800/90 dark:text-gray-200 dark:hover:bg-gray-700"
           }`}
         >
           <span

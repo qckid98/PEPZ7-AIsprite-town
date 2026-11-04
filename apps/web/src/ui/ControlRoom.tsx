@@ -114,7 +114,7 @@ export function ControlRoom() {
   };
 
   return (
-    <div className="absolute top-16 left-3 bottom-16 w-[26rem] z-30 bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-gray-200">
+    <div className="absolute top-16 left-3 bottom-16 w-[26rem] z-30 bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-gray-200 dark:bg-gray-900 dark:border-gray-700">
       <div className="flex items-center justify-between px-4 py-3 bg-gray-800 text-white">
         <div className="font-bold text-sm">🎛 Ruang Kendali</div>
         <button onClick={toggle} className="w-7 h-7 rounded-full hover:bg-white/20 text-gray-300">
@@ -122,10 +122,10 @@ export function ControlRoom() {
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-5">
+      <div className="flex-1 overflow-y-auto p-4 space-y-5 dark:text-gray-200">
         {/* ---- Form assign task ---- */}
         <section className="space-y-2">
-          <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wide">
+          <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wide dark:text-gray-300 dark:text-gray-300">
             Assign Task Baru
           </h3>
           {!aiConfigured && (
@@ -137,7 +137,7 @@ export function ControlRoom() {
           <select
             value={selectedAgent}
             onChange={(e) => setSelectedAgent(e.target.value)}
-            className="w-full text-xs px-3 py-2 rounded-lg border border-gray-300 focus:outline-none focus:border-blue-500"
+            className="w-full text-xs px-3 py-2 rounded-lg border border-gray-300 focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100"
           >
             <option value="auto">🤖 Otomatis (AI pilih agen terbaik)</option>
             <optgroup label="Pilih manual">
@@ -153,14 +153,14 @@ export function ControlRoom() {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Judul task, mis: Riset kompetitor"
-            className="w-full text-xs px-3 py-2 rounded-lg border border-gray-300 focus:outline-none focus:border-blue-500"
+            className="w-full text-xs px-3 py-2 rounded-lg border border-gray-300 focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100"
           />
           <textarea
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             placeholder="Instruksi lengkap untuk agen..."
             rows={4}
-            className="w-full text-xs px-3 py-2 rounded-lg border border-gray-300 focus:outline-none focus:border-blue-500 resize-none"
+            className="w-full text-xs px-3 py-2 rounded-lg border border-gray-300 focus:outline-none focus:border-blue-500 resize-none dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100"
           />
 
           <label className="flex items-center gap-2 text-[11px] text-gray-600 cursor-pointer select-none">
@@ -191,7 +191,7 @@ export function ControlRoom() {
         {/* ---- File hasil kerja ---- */}
         {outputs.length > 0 && (
           <section className="space-y-2">
-            <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wide">
+            <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wide dark:text-gray-300">
               📄 File Hasil ({outputs.length})
             </h3>
             <div className="space-y-1">
@@ -199,7 +199,7 @@ export function ControlRoom() {
                 <button
                   key={f.name}
                   onClick={() => handleViewFile(f.name)}
-                  className="w-full flex items-center gap-2 text-left text-[11px] px-3 py-1.5 rounded-lg bg-gray-50 hover:bg-blue-50 border border-gray-200 transition"
+                  className="w-full flex items-center gap-2 text-left text-[11px] px-3 py-1.5 rounded-lg bg-gray-50 hover:bg-blue-50 border border-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 dark:border-gray-700 transition"
                 >
                   <span className="flex-1 truncate font-mono">{f.name}</span>
                   <span className="text-gray-400 shrink-0">{Math.round(f.size / 1024) || 1} KB</span>
@@ -211,7 +211,7 @@ export function ControlRoom() {
 
         {/* ---- Riwayat task ---- */}
         <section className="space-y-2">
-          <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wide">
+          <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wide dark:text-gray-300">
             Riwayat Task ({tasks.length})
           </h3>
           {tasks.length === 0 && <div className="text-[11px] text-gray-400">Belum ada task.</div>}
@@ -283,14 +283,14 @@ function TaskCard(props: {
   const isRejecting = props.rejectingId === t.id;
 
   return (
-    <details className="bg-gray-50 rounded-lg border border-gray-200" open={t.status === "waiting_approval"}>
-      <summary className="px-3 py-2 cursor-pointer text-xs font-semibold text-gray-700 flex items-center gap-2">
+    <details className="bg-gray-50 rounded-lg border border-gray-200 dark:bg-gray-800 dark:border-gray-700" open={t.status === "waiting_approval"}>
+      <summary className="px-3 py-2 cursor-pointer text-xs font-semibold text-gray-700 dark:text-gray-200 flex items-center gap-2">
         <span>{TASK_STATUS_ICON[t.status] ?? "❔"}</span>
         <span className="flex-1 truncate">{t.title}</span>
         <span className="text-gray-400 font-normal">{agentName}</span>
       </summary>
 
-      <div className="px-3 pb-3 text-[11px] text-gray-600 space-y-2">
+      <div className="px-3 pb-3 text-[11px] text-gray-600 dark:text-gray-300 space-y-2">
         <div>
           <span className="font-semibold">Prompt:</span> {t.prompt}
         </div>
@@ -325,7 +325,7 @@ function TaskCard(props: {
                   onChange={(e) => props.onRejectFeedbackChange(e.target.value)}
                   placeholder="Apa yang perlu diperbaiki?"
                   rows={2}
-                  className="w-full text-[11px] px-2 py-1.5 rounded border border-gray-300 resize-none"
+                  className="w-full text-[11px] px-2 py-1.5 rounded border border-gray-300 resize-none dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100"
                 />
                 <div className="flex gap-2">
                   <button
@@ -347,7 +347,7 @@ function TaskCard(props: {
         )}
 
         {t.status !== "waiting_approval" && t.result && (
-          <div className="bg-white rounded p-2 border border-gray-200 max-h-48 overflow-y-auto">
+          <div className="bg-white rounded p-2 border border-gray-200 max-h-48 dark:bg-gray-900 dark:border-gray-700 overflow-y-auto">
             <MarkdownRenderer text={t.result} />
           </div>
         )}

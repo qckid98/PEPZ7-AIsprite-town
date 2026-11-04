@@ -83,6 +83,40 @@ function drawDesk(g: Graphics, x: number, y: number) {
   g.rect(x - 5, y - h - 9, 10, 7).fill(0x38bdf8);
 }
 
+/** Pohon pixel-art sederhana untuk halaman kantor. */
+function drawTree(g: Graphics, x: number, y: number) {
+  // Bayangan
+  g.ellipse(x, y + TILE_H / 2, 12, 5).fill({ color: 0x000000, alpha: 0.12 });
+  // Batang
+  g.rect(x - 2, y - 6, 4, 12).fill(0x8d6e63);
+  // Daun (3 lingkaran bertumpuk)
+  g.circle(x, y - 18, 11).fill(0x4caf50);
+  g.circle(x - 7, y - 12, 8).fill(0x66bb6a);
+  g.circle(x + 7, y - 12, 8).fill(0x43a047);
+  // Highlight
+  g.circle(x - 3, y - 21, 4).fill({ color: 0xa5d6a7, alpha: 0.8 });
+}
+
+/** Lampu jalan kecil. */
+function drawLamp(g: Graphics, x: number, y: number) {
+  g.ellipse(x, y + TILE_H / 2, 7, 3).fill({ color: 0x000000, alpha: 0.12 });
+  g.rect(x - 1, y - 24, 2, 28).fill(0x546e7a);
+  g.circle(x, y - 26, 4).fill(0xffe082);
+  g.circle(x, y - 26, 4).stroke({ color: 0x546e7a, width: 1.5 });
+}
+
+/** Bangku taman. */
+function drawBench(g: Graphics, x: number, y: number) {
+  g.ellipse(x, y + TILE_H / 2 + 2, 14, 4).fill({ color: 0x000000, alpha: 0.1 });
+  // Dudukan
+  g.rect(x - 12, y - 4, 24, 4).fill(0xa1887f);
+  // Sandaran
+  g.rect(x - 12, y - 12, 24, 3).fill(0x8d6e63);
+  // Kaki
+  g.rect(x - 10, y, 3, 5).fill(0x5d4037);
+  g.rect(x + 7, y, 3, 5).fill(0x5d4037);
+}
+
 export function buildMap(): { container: Container; bounds: { w: number; h: number } } {
   const container = new Container();
   const { tiles } = getTileMap();
@@ -127,6 +161,51 @@ export function buildMap(): { container: Container; bounds: { w: number; h: numb
   }
 
   container.addChild(floor, walls, furniture);
+  container.sortableChildren = true;
+
+  // ---- Hiasan halaman (pohon, lampu, bangku di koridor) ----
+  const decor = new Graphics();
+  const TREE_SPOTS = [
+    { x: 10, y: 0 },
+    { x: 20, y: 8 },
+    { x: 30, y: 7 },
+    { x: 0, y: 8 },
+    { x: 33, y: 15 },
+    { x: 12, y: 18 },
+  ];
+  const LAMP_SPOTS = [
+    { x: 9, y: 8 },
+    { x: 20, y: 16 },
+    { x: 32, y: 3 },
+  ];
+  const BENCH_SPOTS = [
+    { x: 13, y: 7 },
+    { x: 24, y: 15 },
+  ];
+  const { tiles: tileCheck } = getTileMap();
+  const isFree = (p: { x: number; y: number }) =>
+    tileCheck[p.y]?.[p.x] === "floor" &&
+    !ROOMS.some(
+      (r) => p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h
+    );
+
+  for (const spot of TREE_SPOTS) {
+    if (!isFree(spot)) continue;
+    const iso = gridToIso(spot);
+    drawTree(decor, iso.x, iso.y);
+  }
+  for (const spot of LAMP_SPOTS) {
+    if (!isFree(spot)) continue;
+    const iso = gridToIso(spot);
+    drawLamp(decor, iso.x, iso.y);
+  }
+  for (const spot of BENCH_SPOTS) {
+    if (!isFree(spot)) continue;
+    const iso = gridToIso(spot);
+    drawBench(decor, iso.x, iso.y);
+  }
+  decor.zIndex = 50; // di bawah agen (100+)
+  container.addChild(decor);
 
   // Label nama ruangan
   const labelStyle = new TextStyle({
