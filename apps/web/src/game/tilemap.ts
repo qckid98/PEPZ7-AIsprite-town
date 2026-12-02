@@ -69,23 +69,6 @@ export function getTileMap(): TileMap {
   return cache;
 }
 
-/** Cari posisi pintu sebuah ruangan (koordinat grid). */
-export function getDoorPos(roomId: string): { x: number; y: number } | null {
-  const { tiles } = getTileMap();
-  const room = ROOMS.find((r) => r.id === roomId);
-  if (!room) return null;
-  const x1 = room.x;
-  const y1 = room.y;
-  const x2 = room.x + room.w - 1;
-  const y2 = room.y + room.h - 1;
-  for (let y = y1; y <= y2; y++) {
-    for (let x = x1; x <= x2; x++) {
-      if (tiles[y][x] === "door") return { x, y };
-    }
-  }
-  return null;
-}
-
 /** Cari tile acak yang bisa diinjak di dalam sebuah ruangan. */
 export function randomFloorInRoom(roomId: string): { x: number; y: number } | null {
   const { walkable } = getTileMap();

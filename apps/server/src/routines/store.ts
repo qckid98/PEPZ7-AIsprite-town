@@ -2,8 +2,8 @@ import { db } from "../db/client.js";
 import type { Routine, CreateRoutineRequest, UpdateRoutineRequest } from "@pepz7/shared";
 import { broadcast } from "../sse/stream.js";
 import { createTask } from "../tasks/queue.js";
-import { createOpenAIProvider } from "../llm/openai.js";
-import { AGENTS, AGENT_BY_ID } from "../agents/registry.js";
+import { routeAgent } from "../llm/router.js";
+import { AGENT_BY_ID } from "../agents/registry.js";
 import { aiConfigured } from "../config.js";
 
 // ============================================================
@@ -71,6 +71,7 @@ export function updateRoutine(id: string, patch: UpdateRoutineRequest): Routine 
 
 export function deleteRoutine(id: string): boolean {
   const res = db.prepare("DELETE FROM routines WHERE id = ?").run(id);
+  if (res.changes > 0) broadcast({ type: "routine_deleted", id });
   return res.changes > 0;
 }
 
@@ -81,7 +82,11 @@ let timer: ReturnType<typeof setInterval> | null = null;
 
 export function startRoutineScheduler() {
   if (timer) return;
-  timer = setInterval(() => void tick(), TICK_MS);
+  // .catch: tick berjalan tanpa await (setInterval) — error DB/routing tidak boleh jadi unhandled rejection
+  timer = setInterval(
+    () => void tick().catch((err) => console.error("[routines] tick gagal:", err)),
+    TICK_MS
+  );
   console.log("[routines] scheduler aktif (tick 30s)");
 }
 
@@ -92,29 +97,32 @@ async function tick() {
     .all() as unknown as RoutineRow[];
 
   const now = Date.now();
-  for (const row of rows) {
+  const busy = db.prepare("SELECT 1 FROM tasks WHERE title = ? AND status IN ('queued', 'running') LIMIT 1");
+  const due = rows.filter((row) => {
     const last = row.last_run_at ? new Date(row.last_run_at + "Z").getTime() : 0;
-    const dueMs = row.interval_minutes * 60_000;
-    if (now - last < dueMs) continue;
+    return now - last >= row.interval_minutes * 60_000;
+  });
 
-    // Tandai dulu agar tidak double-run saat tick berikutnya
-    db.prepare("UPDATE routines SET last_run_at = datetime('now') WHERE id = ?").run(row.id);
+  // Routine berbeda di-route paralel; satu routine gagal tidak memblok yang lain
+  await Promise.allSettled(
+    due.map(async (row) => {
+      const title = `⏰ ${row.title}`;
+      // Run sebelumnya masih antre/jalan → lewati (last_run_at belum diubah, dicoba lagi tick berikutnya)
+      if (busy.get(title)) return;
 
-    try {
-      let agentId = row.agent_id;
-      if (agentId === "auto" || !AGENT_BY_ID.has(agentId)) {
-        const llm = createOpenAIProvider();
-        const routed = await llm.routeTask({
-          title: row.title,
-          prompt: row.prompt,
-          agents: AGENTS.map((a) => ({ id: a.id, name: a.name, role: a.role })),
-        });
-        agentId = routed.agentId;
+      // Tandai dulu agar tidak double-run saat tick berikutnya
+      db.prepare("UPDATE routines SET last_run_at = datetime('now') WHERE id = ?").run(row.id);
+
+      try {
+        const agentId =
+          row.agent_id === "auto" || !AGENT_BY_ID.has(row.agent_id)
+            ? await routeAgent(row.title, row.prompt)
+            : row.agent_id;
+        createTask(agentId, title, row.prompt);
+        console.log(`[routines] ${row.id} → task untuk ${agentId}`);
+      } catch (err) {
+        console.error(`[routines] gagal menjalankan ${row.id}:`, err);
       }
-      createTask(agentId, `⏰ ${row.title}`, row.prompt);
-      console.log(`[routines] ${row.id} → task untuk ${agentId}`);
-    } catch (err) {
-      console.error(`[routines] gagal menjalankan ${row.id}:`, err);
-    }
-  }
+    })
+  );
 }

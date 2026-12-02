@@ -4,5 +4,6 @@ export interface ToolDef {
   name: string;
   description: string;
   parameters: Record<string, unknown>; // JSON Schema
-  execute: (args: Record<string, unknown>) => Promise<string>;
+  /** signal = abort task (timeout); tool yang melakukan I/O jaringan harus menghormatinya */
+  execute: (args: Record<string, unknown>, signal?: AbortSignal) => Promise<string>;
 }

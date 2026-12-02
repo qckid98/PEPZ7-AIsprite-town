@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { stream } from "hono/streaming";
-import { subscribeSSE } from "../sse/stream.js";
+import { replayAfter, subscribeSSE } from "../sse/stream.js";
 import { aiConfigured } from "../config.js";
 
 // GET /api/events — SSE endpoint untuk semua event realtime
@@ -20,9 +20,16 @@ export const eventsRoute = new Hono().get("/", (c) => {
       `data: ${JSON.stringify({ type: "server_info", aiConfigured: aiConfigured() })}\n\n`
     );
 
+    // Snapshot replay & subscribe berurutan tanpa await → tidak ada celah (event hilang/duplikat).
+    // Tanpa header (klien baru) tidak ada replay — klien ambil state via REST.
+    // ?since= dipakai klien yang reconnect dengan EventSource baru (lastEventId tidak diwarisi).
+    const since = c.req.header("Last-Event-ID") ?? c.req.query("since");
+    const missed = since === undefined ? [] : replayAfter(Number(since));
     const unsubscribe = subscribeSSE((data) => {
       void s.write(data);
     });
+    // Event yang terlewat saat putus (EventSource mengirim Last-Event-ID saat reconnect)
+    for (const data of missed) await s.write(data);
 
     // Keep-alive ping tiap 25 detik
     const ping = setInterval(() => {

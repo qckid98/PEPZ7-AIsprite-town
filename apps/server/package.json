@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsx watch --include .env --include ../../.env src/index.ts",
     "build": "tsc",
-    "start": "node dist/index.js"
+    "selfcheck": "tsx scripts/selfcheck.ts"
   },
   "dependencies": {
     "@hono/node-server": "^1.13.7",

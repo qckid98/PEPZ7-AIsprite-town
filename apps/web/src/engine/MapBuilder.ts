@@ -171,7 +171,7 @@ function drawBench(g: Graphics, x: number, y: number) {
   g.rect(x + 7, y, 3, 5).fill(0x5d4037);
 }
 
-export function buildMap(): { container: Container; bounds: { w: number; h: number } } {
+export function buildMap(): Container {
   const container = new Container();
   const { tiles } = getTileMap();
 
@@ -215,7 +215,6 @@ export function buildMap(): { container: Container; bounds: { w: number; h: numb
   }
 
   container.addChild(floor, walls, furniture);
-  container.sortableChildren = true;
 
   // ---- Bookshelf di tembok belakang tiap ruangan ----
   const shelves = new Graphics();
@@ -272,7 +271,7 @@ export function buildMap(): { container: Container; bounds: { w: number; h: numb
     const iso = gridToIso(spot);
     drawBench(decor, iso.x, iso.y);
   }
-  decor.zIndex = 50; // di bawah agen (100+)
+  // Urutan render = urutan addChild (painter's algorithm); agen selalu di atas peta (ada di parent `world`)
   container.addChild(decor);
 
   // Label nama ruangan
@@ -292,11 +291,7 @@ export function buildMap(): { container: Container; bounds: { w: number; h: numb
     container.addChild(label);
   }
 
-  // Urutan render: tile di bawah (y kecil) digambar dulu (painter's algorithm)
-  container.sortableChildren = false;
-
-  const bounds = { w: MAP_W * TILE_W, h: MAP_H * TILE_H };
-  return { container, bounds };
+  return container;
 }
 
 /** Campur warna ruangan dengan putih agar lantai soft. */

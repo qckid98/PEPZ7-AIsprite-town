@@ -6,27 +6,31 @@ import { agentsRoute } from "./routes/agents.js";
 import { chatRoute } from "./routes/chat.js";
 import { tasksRoute, taskActionRoute } from "./routes/tasks.js";
 import { eventsRoute } from "./routes/events.js";
-import { routeRoute } from "./routes/route.js";
 import { outputsRoute } from "./routes/outputs.js";
 import { routinesRoute } from "./routes/routines.js";
 import { startRoutineScheduler } from "./routines/store.js";
+import { recoverOrphanTasks } from "./tasks/queue.js";
 
 const app = new Hono();
 
-app.use("*", cors());
+// Hanya origin Vite dev. Browser bicara same-origin lewat proxy, jadi ini murni
+// menutup akses dari situs lain (task/routine bisa dibuat dari halaman arbitrer).
+app.use("*", cors({ origin: ["http://localhost:5173", "http://127.0.0.1:5173"] }));
 
 app.route("/api/agents", agentsRoute);
 app.route("/api/chat", chatRoute);
 app.route("/api/tasks", tasksRoute);
 app.route("/api/tasks", taskActionRoute);
 app.route("/api/events", eventsRoute);
-app.route("/api/route", routeRoute);
 app.route("/api/outputs", outputsRoute);
 app.route("/api/routines", routinesRoute);
 
 app.get("/api/health", (c) =>
   c.json({ ok: true, aiConfigured: aiConfigured(), port: config.port })
 );
+
+// Seatbelt: rejection yang lolos dari jalur fire-and-forget tidak boleh mematikan server
+process.on("unhandledRejection", (err) => console.error("[server] unhandledRejection:", err));
 
 function banner(port: number) {
   console.log(`\n🏢 PEPZ7 AI Sprite Town — server`);
@@ -61,16 +65,20 @@ function start(attempt = 1) {
       process.exit(1);
     }
   });
-
-  // Graceful shutdown saat tsx watch mengirim sinyal restart
-  const shutdown = () => {
-    server.close(() => process.exit(0));
-    // Paksa exit jika close lambat
-    setTimeout(() => process.exit(0), 2000).unref();
-  };
-  process.on("SIGTERM", shutdown);
-  process.on("SIGINT", shutdown);
 }
+
+// Graceful shutdown saat tsx watch mengirim sinyal restart.
+// Didaftarkan sekali (bukan per retry) dan menutup server yang aktif.
+function shutdown() {
+  currentServer?.close(() => process.exit(0));
+  // Paksa exit jika close lambat (SSE long-lived tidak pernah close sendiri)
+  setTimeout(() => process.exit(0), 2000).unref();
+}
+process.on("SIGTERM", shutdown);
+process.on("SIGINT", shutdown);
+
+// Task yang macet karena restart sebelumnya (queue in-memory) ditandai gagal
+recoverOrphanTasks();
 
 start();
 startRoutineScheduler();

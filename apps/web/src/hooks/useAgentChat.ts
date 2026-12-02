@@ -13,8 +13,9 @@ export function useAgentChat() {
     chat.appendMessage(agentId, { role: "user", content: message });
     chat.setSending(agentId, true);
 
-    // Status agen -> chatting (dot ungu)
-    useOfficeStore.getState().setAgentStatus(agentId, "chatting");
+    // Status agen -> chatting (dot ungu), kecuali sedang kerjakan task (jangan timpa "working")
+    const office = useOfficeStore.getState();
+    if (office.agents.get(agentId)?.info.status !== "working") office.setAgentStatus(agentId, "chatting");
 
     try {
       await api.chat({ agentId, message });

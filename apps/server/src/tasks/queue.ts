@@ -1,16 +1,18 @@
 import { db, reopenDb } from "../db/client.js";
+import { config } from "../config.js";
 import type { Task, TaskStatus } from "@pepz7/shared";
 import { broadcast } from "../sse/stream.js";
 import { runTask } from "./runner.js";
+import { pickNextIndex } from "./scheduling.js";
 
 // ============================================================
 // Task queue — antrian in-memory + persist ke SQLite.
-// Satu task dieksekusi dalam satu waktu (single player).
+// Paralel antar agen (maks config.maxConcurrentTasks); agen yang sama serial.
 // Dukung approval workflow: hasil bisa menunggu persetujuan user.
 // ============================================================
 
 let queue: string[] = [];
-let running = false;
+const active = new Set<string>(); // agentId yang sedang mengerjakan task
 
 // Retry operasi DB saat SQLite locked (umum saat restart cepat)
 function withDbRetry<T>(fn: () => T, attempt = 1): T {
@@ -71,13 +73,30 @@ export function createTask(
     ).run(id, agentId, title, prompt, needsApproval ? 1 : 0)
   );
 
+  const task = getTask(id)!;
+  broadcast({ type: "task_update", task }); // task antre tampil di UI sejak dibuat (juga chain & routine)
   queue.push(id);
-  void pump();
+  pump();
 
-  return getTask(id)!;
+  return task;
 }
 
-/** Buat rantai task (agent team): agen 1 selesai → hasil diteruskan ke agen 2, dst. */
+/** Saat boot: task yang macet karena restart (queue in-memory hilang) ditandai gagal.
+ *  Sengaja tidak di-enqueue ulang — biaya LLM tak boleh jalan tanpa disengaja. */
+export function recoverOrphanTasks() {
+  const res = withDbRetry(() =>
+    db.prepare(
+      "UPDATE tasks SET status = 'failed', error = 'Server restarted before this task finished', finished_at = datetime('now') WHERE status IN ('queued', 'running')"
+    ).run()
+  );
+  if (Number(res.changes) > 0) {
+    console.warn(`[tasks] ${Number(res.changes)} task ditandai failed (terhenti oleh restart)`);
+  }
+}
+
+/** Buat rantai task (agent team): agen 1 selesai → hasil diteruskan ke agen 2, dst.
+ *  "Must be approved" hanya berlaku di hop TERAKHIR (deliverable akhir);
+ *  hasil hop antara sudah terlihat di Task History. */
 export function createTaskChain(
   agentIds: string[],
   title: string,
@@ -85,10 +104,8 @@ export function createTaskChain(
   needsApproval = false
 ): Task {
   const [first, ...rest] = agentIds;
-  const task = createTask(first, title, prompt, needsApproval);
-  if (rest.length > 0) {
-    chainPending.set(task.id, { remaining: rest, title, prompt, needsApproval });
-  }
+  const task = createTask(first, title, prompt, false);
+  chainPending.set(task.id, { remaining: rest, title, prompt, needsApproval });
   return task;
 }
 
@@ -104,17 +121,23 @@ function continueChain(finished: Task) {
   if (!chain) return;
   if (finished.status !== "done" || !finished.result) {
     chainPending.delete(finished.id);
+    broadcast({ type: "agent_activity", agentId: finished.agentId, label: "👥 Team chain stopped — this step failed" });
     return;
   }
   const [next, ...rest] = chain.remaining;
+  const files = finished.outputFiles ?? [];
+  // Nama file disertakan agar agen berikutnya tahu deliverable sebelumnya (belum ada tool readFile)
+  const filesNote = files.length
+    ? `\n\n--- Files written by the previous agent (folder output/) ---\n${files.join("\n")}`
+    : "";
   const handoffPrompt = `${chain.prompt}
 
 --- Result from the previous agent ---
-${finished.result}
+${finished.result}${filesNote}
 
 --- Your turn ---
 Continue this team task based on the result above. Add your expertise, then save the final deliverable with writeFile.`;
-  const nextTask = createTask(next, chain.title, handoffPrompt, chain.needsApproval);
+  const nextTask = createTask(next, chain.title, handoffPrompt, rest.length === 0 && chain.needsApproval);
   chainPending.delete(finished.id);
   if (rest.length > 0) chainPending.set(nextTask.id, { ...chain, remaining: rest });
 }
@@ -129,7 +152,7 @@ export function getTask(id: string): Task | null {
 export function listTasks(limit = 50): Task[] {
   return withDbRetry(() => {
     const rows = db
-      .prepare("SELECT * FROM tasks ORDER BY created_at DESC LIMIT ?")
+      .prepare("SELECT * FROM tasks ORDER BY created_at DESC, rowid DESC LIMIT ?")
       .all(limit) as unknown as TaskRow[];
     return rows.map(rowToTask);
   });
@@ -176,31 +199,40 @@ export function approveTask(id: string): Task | null {
 export function rejectTask(id: string, feedback: string): Task | null {
   const task = getTask(id);
   if (!task || task.status !== "waiting_approval") return null;
-  withDbRetry(() =>
-    db.prepare("UPDATE tasks SET feedback = ?, status = 'queued', finished_at = NULL WHERE id = ?").run(
-      feedback,
-      id
-    )
-  );
   // Masukkan kembali ke antrian dengan prompt yang diperbarui
+  const revisedPrompt = `${task.prompt}\n\n--- Revision from user ---\n${feedback}`;
+  withDbRetry(() =>
+    db.prepare(
+      "UPDATE tasks SET feedback = ?, status = 'queued', finished_at = NULL, prompt = ? WHERE id = ?"
+    ).run(feedback, revisedPrompt, id)
+  );
   const updated = getTask(id)!;
-  const revisedPrompt = `${updated.prompt}\n\n--- Revision from user ---\n${feedback}`;
-  withDbRetry(() => db.prepare("UPDATE tasks SET prompt = ? WHERE id = ?").run(revisedPrompt, id));
+  broadcast({ type: "task_update", task: updated }); // UI lepas tombol Approve segera
   queue.push(id);
-  void pump();
-  return getTask(id);
+  pump();
+  return updated;
 }
 
-async function pump() {
-  if (running) return;
-  const nextId = queue.shift();
-  if (!nextId) return;
+/** Isi slot paralel: task antre pertama yang agennya sedang tidak sibuk. Sinkron, aman dipanggil dari mana saja. */
+function pump() {
+  while (active.size < config.maxConcurrentTasks) {
+    const i = pickNextIndex(queue, (id) => getTask(id)?.agentId ?? null, active);
+    if (i === -1) return;
+    const [id] = queue.splice(i, 1);
+    const agentId = getTask(id)!.agentId;
+    active.add(agentId);
+    void runOne(id, agentId);
+  }
+}
 
-  running = true;
+async function runOne(id: string, agentId: string) {
   try {
-    await runTask(nextId, { updateTaskStatus, getTask });
+    await runTask(id, { updateTaskStatus, getTask });
+  } catch (err) {
+    // Jalur fire-and-forget (void runOne) — rejection tidak boleh lolos ke process
+    console.error(`[tasks] task ${id} crashed:`, err);
   } finally {
-    running = false;
-    if (queue.length > 0) void pump();
+    active.delete(agentId);
+    pump();
   }
 }

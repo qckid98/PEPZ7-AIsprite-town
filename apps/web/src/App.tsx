@@ -32,10 +32,10 @@ export default function App() {
   const agents = useOfficeStore((s) => s.agents);
 
   useEffect(() => {
+    const roomOfFilter = activeFilter === null ? null : ROOMS.find((r) => r.name === activeFilter)?.id;
     for (const [, entry] of agents) {
       if (!entry.sprite) continue;
-      const dimmed = activeFilter !== null && entry.info.room !== roomIdFromDivision(activeFilter);
-      entry.sprite.root.alpha = dimmed ? 0.25 : 1;
+      entry.sprite.root.alpha = roomOfFilter !== null && entry.info.room !== roomOfFilter ? 0.25 : 1;
     }
   }, [activeFilter, agents]);
 
@@ -62,9 +62,4 @@ export default function App() {
       <ControlRoom />
     </div>
   );
-}
-
-// Helper: cari room id dari nama divisi (untuk filter)
-function roomIdFromDivision(division: string): string | null {
-  return ROOMS.find((r) => r.division === division)?.id ?? null;
 }

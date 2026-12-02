@@ -1,14 +1,16 @@
+import { memo } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 // ============================================================
 // MarkdownRenderer — render balasan agen (Markdown) sebagai HTML.
 // Gaya disesuaikan untuk bubble chat yang sempit.
+// memo: riwayat chat / kartu task tidak di-parse ulang saat teks lain berubah.
 // ============================================================
 
-export function MarkdownRenderer({ text, dark = false }: { text: string; dark?: boolean }) {
+export const MarkdownRenderer = memo(function MarkdownRenderer({ text }: { text: string }) {
   return (
-    <div className={`md-chat ${dark ? "md-dark" : ""}`}>
+    <div className="md-chat">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
@@ -18,9 +20,9 @@ export function MarkdownRenderer({ text, dark = false }: { text: string; dark?: 
               {children}
             </a>
           ),
-          // Kode inline & blok
+          // Kode inline & blok. Blok = ada bahasa ATAU multi-baris (``` tanpa bahasa)
           code: ({ className, children, ...props }) => {
-            const isBlock = className?.includes("language-");
+            const isBlock = className?.includes("language-") || String(children).includes("\n");
             return isBlock ? (
               <pre className="bg-gray-800 text-gray-100 rounded-lg p-2 my-1.5 overflow-x-auto text-[10px] leading-relaxed">
                 <code {...props}>{children}</code>
@@ -62,4 +64,4 @@ export function MarkdownRenderer({ text, dark = false }: { text: string; dark?: 
       </ReactMarkdown>
     </div>
   );
-}
+});

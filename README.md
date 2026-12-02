@@ -42,16 +42,20 @@ packages/
   shared/    # Shared types (Agent, Task, SSE events)
 ```
 
-## Assets
+## Notes
 
-Place your pixel-art asset pack (e.g. LimeZu Modern Office) in:
-
-```
-apps/web/public/assets/sprites/
-```
-
-Until assets are available, the engine uses **procedural placeholders** (colored boxes & circles)
-so the entire system can be tested end-to-end.
+- **Node >= 22.13** required (`node:sqlite`); tested on Node 24.
+- Agents and rooms are drawn with **procedural placeholders** (no asset pack is loaded yet).
+- Chat history lives server-side (last 50 messages per agent, used as LLM context); the chat panel itself resets on reload.
+- Routines run right after creation, then every `interval` minutes counted from the **start** of each run (minimum 5).
+- Task queue is in-memory: tasks run in parallel across agents (same agent stays serial, `MAX_CONCURRENT_TASKS` slots, default 3); tasks still queued/running after a server restart are marked `failed`, never re-run automatically.
+- LLM calls retry once-layer with full-jitter backoff and honour `Retry-After`; tool calls within one turn run in parallel.
+- SSE events carry an `id`; on reconnect the client asks for a replay (`?since=`), anything older is recovered through a REST resync.
+- Team chains ("Result must be approved") ask for approval on the last hop only; intermediate results are visible in Task History.
+- Task output goes to `apps/server/output/`. The `readUrl` tool refuses localhost/private-network addresses and does not follow redirects.
+- `/api` is CORS-restricted to the Vite dev origin; the browser talks to the server through the Vite proxy.
+- Checks: `pnpm build` (type-checks the server, builds the web), `pnpm --filter @pepz7/server run selfcheck`, `pnpm --filter @pepz7/web run selfcheck`.
+- Camera: wheel zoom eases toward the cursor, panning glides with inertia and is clamped to the map; agents walk straight lines (path smoothing) with ease-in/out and are depth-sorted per frame.
 
 ## Scripts
 
@@ -60,4 +64,6 @@ so the entire system can be tested end-to-end.
 | `pnpm dev` | Run web + server in parallel |
 | `pnpm dev:web` | Frontend only |
 | `pnpm dev:server` | Backend only |
-| `pnpm build` | Build everything |
+| `pnpm build` | Type-check server + build web |
+| `pnpm --filter @pepz7/server run selfcheck` | Assert-based checks for server logic |
+| `pnpm --filter @pepz7/web run selfcheck` | Assert-based checks for web path logic |

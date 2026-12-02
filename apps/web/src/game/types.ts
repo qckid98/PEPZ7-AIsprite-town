@@ -1,11 +1,10 @@
 // ---- Tipe dunia game (bebas dari Pixi) ----
 
-export type TileType = "floor" | "wall" | "door" | "furniture" | "void";
+export type TileType = "floor" | "wall" | "door" | "furniture";
 
 export interface RoomDef {
   id: string;
-  name: string;
-  division: string;
+  name: string; // sekaligus label filter divisi di UI
   color: number; // warna lantai ruangan
   x: number; // posisi grid (kiri-atas)
   y: number;
@@ -20,4 +19,4 @@ export interface GridPos {
   y: number;
 }
 
-export type AgentAnimState = "idle" | "walk" | "sit" | "type";
+export type AgentAnimState = "idle" | "walk" | "type";

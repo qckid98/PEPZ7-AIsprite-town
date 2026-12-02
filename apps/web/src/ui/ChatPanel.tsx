@@ -21,8 +21,9 @@ export function ChatPanel() {
   const partial = openAgentId ? streaming.get(openAgentId) : undefined;
   const isSending = openAgentId ? sending.has(openAgentId) : false;
 
+  // Streaming: ikuti tanpa animasi (smooth di-restart tiap frame). Pesan baru: smooth.
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    bottomRef.current?.scrollIntoView({ behavior: partial === undefined ? "smooth" : "auto" });
   }, [messages.length, partial]);
 
   if (!agent) return null;

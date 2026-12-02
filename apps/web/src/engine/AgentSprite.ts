@@ -25,7 +25,11 @@ export class AgentSprite {
   private nameplate: Container;
   private statusDot: Graphics;
   private bubble: Container;
+  private bubbleBg = new Graphics(); // satu Graphics digambar ulang (bubble live di-update 2×/dtk)
   private bubbleText: Text;
+  private bubbleTimer: ReturnType<typeof setTimeout> | undefined;
+  private bubbleTarget = 0; // 1 = tampil, 0 = sembunyi (alpha dianimasikan tiap frame)
+  private uiScale = 1;
   private bob = 0;
   animState: AgentAnimState = "idle";
   gridPos: GridPos;
@@ -53,17 +57,19 @@ export class AgentSprite {
     const plateBg = new Graphics();
     const w = nameText.width + pad * 2;
     const h = nameText.height + pad;
-    plateBg.roundRect(-w / 2, 0, w, h, 4).fill({ color: 0x111827, alpha: 0.75 });
-    nameText.y = pad / 2;
+    // Origin plate = tepi bawah → saat counter-scale (zoom-out) membesar ke atas, tidak menutupi kepala
+    plateBg.roundRect(-w / 2, -h, w, h, 4).fill({ color: 0x111827, alpha: 0.75 });
+    nameText.y = -h + pad / 2;
     plate.addChild(plateBg, nameText);
-    plate.y = -58;
+    plate.y = -58 + h;
     this.nameplate = plate;
 
-    // ---- Status dot ----
+    // ---- Status dot (anak nameplate → ikut counter-scale saat zoom) ----
     this.statusDot = new Graphics();
     this.setStatus(info.status);
     this.statusDot.x = -w / 2 - 6;
-    this.statusDot.y = -58 + 6;
+    this.statusDot.y = -h + 6;
+    plate.addChild(this.statusDot);
 
     // ---- Chat bubble (hidden default) ----
     this.bubble = new Container();
@@ -78,10 +84,12 @@ export class AgentSprite {
       }),
     });
     this.bubbleText.anchor.set(0.5, 1);
+    this.bubble.addChild(this.bubbleBg, this.bubbleText);
     this.bubble.visible = false;
-    this.bubble.y = -64;
+    this.bubble.y = -h - 4; // ujung ekor 4 px di atas nameplate
+    plate.addChild(this.bubble);
 
-    this.root.addChild(this.body, this.nameplate, this.statusDot, this.bubble);
+    this.root.addChild(this.body, this.nameplate);
     this.root.eventMode = "static";
     this.root.cursor = "pointer";
 
@@ -167,17 +175,37 @@ export class AgentSprite {
     this.bubbleText.text = text.length > 80 ? text.slice(0, 77) + "..." : text;
     const w = this.bubbleText.width + 12;
     const h = this.bubbleText.height + 8;
-    const bg = new Graphics();
-    bg.roundRect(-w / 2, -h, w, h, 5).fill(0xffffff).stroke({ color: 0xd1d5db, width: 1 });
-    bg.poly([-4, 0, 4, 0, 0, 5]).fill(0xffffff); // ekor bubble
-    this.bubble.removeChildren();
-    this.bubble.addChild(bg, this.bubbleText);
+    this.bubbleBg
+      .clear()
+      .roundRect(-w / 2, -h, w, h, 5)
+      .fill(0xffffff)
+      .stroke({ color: 0xd1d5db, width: 1 });
+    this.bubbleBg.poly([-4, 0, 4, 0, 0, 5]).fill(0xffffff); // ekor bubble
+    if (!this.bubble.visible) this.bubble.alpha = 0; // mulai dari transparan → fade-in
     this.bubble.visible = true;
-    setTimeout(() => (this.bubble.visible = false), durationMs);
+    this.bubbleTarget = 1;
+    clearTimeout(this.bubbleTimer); // timer bubble lama tidak boleh menyembunyikan bubble baru
+    this.bubbleTimer = setTimeout(() => (this.bubbleTarget = 0), durationMs);
   }
 
-  /** Dipanggil tiap frame: animasi bob (idle) & goyang (walk). */
-  update(dt: number) {
+  /** Dipanggil tiap frame: depth-sort, label vs zoom, fade bubble, bob (idle) & goyang (walk). */
+  update(dt: number, zoom = 1) {
+    // Depth isometrik: foot-point (y layar). world.sortableChildren = true.
+    this.root.zIndex = this.root.y;
+
+    // Label tidak ikut mengecil penuh saat zoom-out (9px × 0.4 = tak terbaca).
+    // ponytail: clamp 1..2 — zoom > 1 label membesar (texture text di-upscale, agak halus); re-render Text resolution kalau mengganggu.
+    const ui = Math.min(2, Math.max(1, 1 / zoom));
+    if (ui !== this.uiScale) {
+      this.uiScale = ui;
+      this.nameplate.scale.set(ui); // label + dot + bubble (semua anak nameplate)
+    }
+
+    if (this.bubble.visible) {
+      this.bubble.alpha += (this.bubbleTarget - this.bubble.alpha) * Math.min(1, dt * 0.25); // ±150 ms
+      if (this.bubbleTarget === 0 && this.bubble.alpha < 0.02) this.bubble.visible = false;
+    }
+
     if (this.animState === "walk") {
       this.bob += dt * 0.35;
       this.body.y = -34 + Math.abs(Math.sin(this.bob)) * -3;

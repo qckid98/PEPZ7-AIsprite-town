@@ -18,15 +18,10 @@ const FALLBACK_REPLIES = [
 // Timeout untuk panggilan LLM — kalau provider lambat/mati, UI tidak "mengetik" selamanya
 const CHAT_TIMEOUT_MS = 90_000;
 
-function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) =>
-      setTimeout(() => reject(new Error(`${label} timeout setelah ${ms / 1000} detik`)), ms)
-    ),
-  ]);
-}
-
+/**
+ * Jalur fire-and-forget (dipanggil dengan `void` dari route): seluruh body dibungkus try/catch
+ * supaya error apa pun selalu berakhir sebagai `chat_error`, bukan unhandled rejection.
+ */
 export async function chatWithAgent(agentId: string, userMessage: string) {
   const agent = AGENT_BY_ID.get(agentId);
   if (!agent) {
@@ -34,42 +29,50 @@ export async function chatWithAgent(agentId: string, userMessage: string) {
     return;
   }
 
-  saveMessage(agentId, "user", userMessage);
-
-  // Fallback jika API key belum diisi
-  if (!aiConfigured()) {
-    const reply = FALLBACK_REPLIES[Math.floor(Math.random() * FALLBACK_REPLIES.length)];
-    saveMessage(agentId, "assistant", reply);
-    // Simulasi streaming kecil biar UI tetap terasa hidup
-    for (const word of reply.split(" ")) {
-      broadcast({ type: "chat_token", agentId, token: word + " " });
-      await sleep(60);
-    }
-    broadcast({ type: "chat_done", agentId, fullText: reply });
-    return;
-  }
-
   try {
+    saveMessage(agentId, "user", userMessage);
+
+    // Fallback jika API key belum diisi
+    if (!aiConfigured()) {
+      const reply = FALLBACK_REPLIES[Math.floor(Math.random() * FALLBACK_REPLIES.length)];
+      saveMessage(agentId, "assistant", reply);
+      // Simulasi streaming kecil biar UI tetap terasa hidup
+      for (const word of reply.split(" ")) {
+        broadcast({ type: "chat_token", agentId, token: word + " " });
+        await sleep(60);
+      }
+      broadcast({ type: "chat_done", agentId, fullText: reply });
+      return;
+    }
+
     const llm = createOpenAIProvider();
     const history = getHistory(agentId, 20);
 
-    const fullText = await withTimeout(
-      llm.streamChat({
+    // Timeout → abort stream-nya juga, jadi tidak ada token "hantu" setelah chat_error
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), CHAT_TIMEOUT_MS);
+    let fullText: string;
+    try {
+      fullText = await llm.streamChat({
         model: agent.model,
         system: agent.persona,
         messages: history,
+        signal: ac.signal,
         onToken: (token) => broadcast({ type: "chat_token", agentId, token }),
-      }),
-      CHAT_TIMEOUT_MS,
-      `Chat ${agent.name}`
-    );
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+    if (ac.signal.aborted) {
+      throw new Error(`Chat with ${agent.name} timed out after ${CHAT_TIMEOUT_MS / 1000} seconds`);
+    }
 
     saveMessage(agentId, "assistant", fullText);
     broadcast({ type: "chat_done", agentId, fullText });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    console.error(`[chat] Error untuk agen ${agentId}:`, err);
-    broadcast({ type: "chat_error", agentId, error: `OpenAI error: ${message}` });
+    console.error(`[chat] error for agent ${agentId}:`, err);
+    broadcast({ type: "chat_error", agentId, error: message });
   }
 }
 

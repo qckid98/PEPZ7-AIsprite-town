@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "selfcheck": "node scripts/selfcheck.ts"
   },
   "dependencies": {
     "@pepz7/shared": "workspace:*",

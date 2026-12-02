@@ -56,6 +56,10 @@ export function saveMessage(agentId: string, role: "user" | "assistant", content
     role,
     content
   );
+  // Simpan maksimal 50 pesan per agen (context LLM hanya pakai 20 terakhir)
+  db.prepare(
+    "DELETE FROM messages WHERE agent_id = ? AND id NOT IN (SELECT id FROM messages WHERE agent_id = ? ORDER BY id DESC LIMIT 50)"
+  ).run(agentId, agentId);
 }
 
 export function getHistory(agentId: string, limit = 20) {

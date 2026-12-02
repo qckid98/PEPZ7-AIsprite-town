@@ -4,11 +4,12 @@ import path from "node:path";
 import { config } from "../config.js";
 import type { OutputFile } from "@pepz7/shared";
 
+// .html sengaja tidak disajikan sebagai text/html: file ini ditulis LLM (bisa dipengaruhi
+// prompt injection) dan origin :8787 punya akses ke API. UI membacanya via fetch sebagai teks.
 const MIME: Record<string, string> = {
   ".md": "text/markdown; charset=utf-8",
   ".txt": "text/plain; charset=utf-8",
   ".json": "application/json",
-  ".html": "text/html; charset=utf-8",
   ".csv": "text/csv; charset=utf-8",
   ".py": "text/plain; charset=utf-8",
   ".ts": "text/plain; charset=utf-8",
@@ -48,6 +49,6 @@ export const outputsRoute = new Hono()
     const mime = MIME[ext] ?? "application/octet-stream";
     const content = fs.readFileSync(filePath);
     return new Response(content, {
-      headers: { "Content-Type": mime },
+      headers: { "Content-Type": mime, "X-Content-Type-Options": "nosniff" },
     });
   });

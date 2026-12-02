@@ -12,7 +12,6 @@ export const ROOMS: RoomDef[] = [
   {
     id: "it-studio",
     name: "IT Studio",
-    division: "IT Studio",
     color: 0x3b82f6,
     x: 1,
     y: 1,
@@ -28,7 +27,6 @@ export const ROOMS: RoomDef[] = [
   {
     id: "product-design",
     name: "Product Design",
-    division: "Product Design",
     color: 0x06b6d4,
     x: 11,
     y: 1,
@@ -43,7 +41,6 @@ export const ROOMS: RoomDef[] = [
   {
     id: "digital-marketing",
     name: "Digital Marketing",
-    division: "Digital Marketing",
     color: 0x60a5fa,
     x: 21,
     y: 1,
@@ -58,7 +55,6 @@ export const ROOMS: RoomDef[] = [
   {
     id: "konten",
     name: "Content",
-    division: "Content",
     color: 0xa855f7,
     x: 1,
     y: 9,
@@ -73,7 +69,6 @@ export const ROOMS: RoomDef[] = [
   {
     id: "meeting",
     name: "Meeting Room",
-    division: "Meeting",
     color: 0x8b5cf6,
     x: 11,
     y: 9,
@@ -88,7 +83,6 @@ export const ROOMS: RoomDef[] = [
   {
     id: "saham",
     name: "Stocks",
-    division: "Stocks",
     color: 0xeab308,
     x: 21,
     y: 9,
@@ -103,7 +97,6 @@ export const ROOMS: RoomDef[] = [
   {
     id: "direktur",
     name: "Director",
-    division: "Director",
     color: 0xf59e0b,
     x: 1,
     y: 16,
@@ -115,7 +108,6 @@ export const ROOMS: RoomDef[] = [
   {
     id: "ruang-santai",
     name: "Lounge",
-    division: "Lounge",
     color: 0xf97316,
     x: 14,
     y: 16,
@@ -127,7 +119,6 @@ export const ROOMS: RoomDef[] = [
   {
     id: "medic",
     name: "Medic",
-    division: "Medic",
     color: 0x10b981,
     x: 25,
     y: 16,
@@ -137,5 +128,3 @@ export const ROOMS: RoomDef[] = [
     desks: [{ x: 3, y: 1 }],
   },
 ];
-
-export const ROOM_BY_ID = new Map(ROOMS.map((r) => [r.id, r]));

@@ -21,11 +21,16 @@ export const writeFileTool: ToolDef = {
     required: ["filename", "content"],
   },
   async execute(args) {
-    const filename = path.basename(String(args.filename)); // prevent path traversal
-    const content = String(args.content);
+    if (typeof args.filename !== "string" || !args.filename.trim()) {
+      return "Error: 'filename' is required (e.g. report.md)";
+    }
+    if (typeof args.content !== "string") {
+      return "Error: 'content' must be the full file text";
+    }
+    const filename = path.basename(args.filename.trim()); // prevent path traversal
     const filePath = path.join(config.outputDir, filename);
     fs.mkdirSync(config.outputDir, { recursive: true });
-    fs.writeFileSync(filePath, content, "utf-8");
-    return `File saved: output/${filename} (${content.length} characters)`;
+    fs.writeFileSync(filePath, args.content, "utf-8");
+    return `File saved: output/${filename} (${args.content.length} characters)`;
   },
 };

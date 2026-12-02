@@ -44,6 +44,7 @@ export type ServerEvent =
   | { type: "agent_activity"; agentId: string; label: string }
   | { type: "task_update"; task: Task }
   | { type: "routine_update"; routine: Routine }
+  | { type: "routine_deleted"; id: string }
   | { type: "chat_token"; agentId: string; token: string }
   | { type: "chat_done"; agentId: string; fullText: string }
   | { type: "chat_error"; agentId: string; error: string }
@@ -84,16 +85,6 @@ export interface CreateRoutineRequest {
 export interface UpdateRoutineRequest {
   enabled?: boolean;
   intervalMinutes?: number;
-}
-
-export interface RouteRequest {
-  title: string;
-  prompt: string;
-}
-
-export interface RouteResponse {
-  agentId: string;
-  reason: string;
 }
 
 export interface RejectTaskRequest {

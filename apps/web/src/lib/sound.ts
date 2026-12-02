@@ -23,10 +23,6 @@ export function setSoundEnabled(v: boolean) {
   enabled = v;
 }
 
-export function isSoundEnabled() {
-  return enabled;
-}
-
 function chime(notes: Array<{ freq: number; at: number; dur: number }>, volume = 0.12) {
   const ac = getCtx();
   if (!ac) return;

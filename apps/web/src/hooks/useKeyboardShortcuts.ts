@@ -16,7 +16,8 @@ import { ROOMS } from "../game/layout";
 export function useKeyboardShortcuts() {
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      // Abaikan saat mengetik di input/textarea/select
+      // Abaikan kombinasi Ctrl/Alt/Meta (Ctrl+C = copy, Ctrl+D = bookmark) dan saat mengetik di form
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       const target = e.target as HTMLElement;
       if (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
 
@@ -46,7 +47,7 @@ export function useKeyboardShortcuts() {
         default: {
           const num = Number(e.key);
           if (num >= 1 && num <= ROOMS.length) {
-            ui.setFilter(ROOMS[num - 1].division);
+            ui.setFilter(ROOMS[num - 1].name);
           }
         }
       }

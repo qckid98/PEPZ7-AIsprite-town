@@ -15,13 +15,6 @@ export function gridToIso(pos: GridPos): { x: number; y: number } {
   };
 }
 
-export function isoToGrid(px: number, py: number): GridPos {
-  return {
-    x: Math.round(py / TILE_H + px / TILE_W),
-    y: Math.round(py / TILE_H - px / TILE_W),
-  };
-}
-
 /** Titik tengah sebuah tile (untuk posisi sprite agen). */
 export function gridToIsoCenter(pos: GridPos): { x: number; y: number } {
   const p = gridToIso(pos);

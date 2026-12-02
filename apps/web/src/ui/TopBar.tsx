@@ -9,6 +9,8 @@ export function TopBar() {
   const toggleSound = useUIStore((s) => s.toggleSound);
   const darkMode = useUIStore((s) => s.darkMode);
   const toggleDarkMode = useUIStore((s) => s.toggleDarkMode);
+  // Badge: hasil menunggu persetujuan (sebelumnya hanya suara)
+  const pending = useOfficeStore((s) => s.tasks.filter((t) => t.status === "waiting_approval").length);
 
   return (
     <div className="absolute top-3 left-3 right-3 z-20 flex items-center gap-2 pointer-events-none">
@@ -32,6 +34,11 @@ export function TopBar() {
         title="Control Room (C)"
       >
         🎛 Control Room
+        {pending > 0 && (
+          <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-amber-400 text-amber-900 animate-pulse">
+            ❓{pending}
+          </span>
+        )}
       </button>
 
       <div className="flex-1" />

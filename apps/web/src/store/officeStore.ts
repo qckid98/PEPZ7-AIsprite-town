@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { AgentInfo, AgentStatus, Task } from "@pepz7/shared";
+import type { AgentInfo, AgentStatus, Routine, Task } from "@pepz7/shared";
 import type { AgentSprite } from "../engine/AgentSprite";
 import type { OfficeScene } from "../engine/OfficeScene";
 
@@ -15,6 +15,7 @@ interface AgentEntry {
 interface OfficeState {
   agents: Map<string, AgentEntry>;
   tasks: Task[];
+  routines: Routine[];
   aiConfigured: boolean;
   scene: OfficeScene | null;
 
@@ -24,12 +25,16 @@ interface OfficeState {
   setAgents: (infos: AgentInfo[]) => void;
   setTasks: (tasks: Task[]) => void;
   upsertTask: (task: Task) => void;
+  setRoutines: (routines: Routine[]) => void;
+  upsertRoutine: (routine: Routine) => void;
+  removeRoutine: (id: string) => void;
   setAiConfigured: (v: boolean) => void;
 }
 
 export const useOfficeStore = create<OfficeState>((set, get) => ({
   agents: new Map(),
   tasks: [],
+  routines: [],
   aiConfigured: false,
   scene: null,
 
@@ -69,6 +74,18 @@ export const useOfficeStore = create<OfficeState>((set, get) => ({
     else tasks.unshift(task);
     set({ tasks });
   },
+
+  setRoutines: (routines) => set({ routines }),
+
+  upsertRoutine: (routine) => {
+    const routines = [...get().routines];
+    const i = routines.findIndex((r) => r.id === routine.id);
+    if (i >= 0) routines[i] = routine;
+    else routines.unshift(routine);
+    set({ routines });
+  },
+
+  removeRoutine: (id) => set({ routines: get().routines.filter((r) => r.id !== id) }),
 
   setAiConfigured: (v) => set({ aiConfigured: v }),
 }));

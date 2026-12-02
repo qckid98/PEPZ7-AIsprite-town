@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useState } from "react";
 import { useOfficeStore } from "../store/officeStore";
 import { useUIStore } from "../store/uiStore";
 import { api } from "../lib/api";
@@ -26,6 +26,7 @@ export function ControlRoom() {
   const toggle = useUIStore((s) => s.toggleControlRoom);
   const agents = useOfficeStore((s) => s.agents);
   const tasks = useOfficeStore((s) => s.tasks);
+  const routines = useOfficeStore((s) => s.routines);
   const aiConfigured = useOfficeStore((s) => s.aiConfigured);
 
   const [selectedAgent, setSelectedAgent] = useState<string>("auto");
@@ -37,7 +38,6 @@ export function ControlRoom() {
   const [routeInfo, setRouteInfo] = useState<string | null>(null);
 
   // Routines
-  const [routines, setRoutines] = useState<Routine[]>([]);
   const [rAgent, setRAgent] = useState<string>("auto");
   const [rTitle, setRTitle] = useState("");
   const [rPrompt, setRPrompt] = useState("");
@@ -51,12 +51,52 @@ export function ControlRoom() {
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [rejectFeedback, setRejectFeedback] = useState("");
 
+  // Routine: snapshot saat panel dibuka, lalu live via SSE (routine_update / routine_deleted)
   useEffect(() => {
-    if (open) {
-      void refreshOutputs();
-      void refreshRoutines();
+    if (open) void refreshRoutines();
+  }, [open]);
+
+  // Output file: segarkan hanya saat ada task baru selesai / menunggu approval (bukan tiap update task)
+  const finished = tasks.filter((t) => t.status === "done" || t.status === "waiting_approval").length;
+  useEffect(() => {
+    if (open) void refreshOutputs();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, finished]);
+
+  // Handler stabil (useCallback / setState langsung) agar memo(TaskCard) tidak re-render semua kartu.
+  // Harus di atas `if (!open) return null` (aturan hooks).
+  const handleApprove = useCallback(async (id: string) => {
+    try {
+      await api.approveTask(id);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : String(err));
     }
-  }, [open, tasks]);
+  }, []);
+
+  const handleReject = useCallback(
+    async (id: string) => {
+      try {
+        await api.rejectTask(id, rejectFeedback || "Please fix this.");
+        setRejectingId(null);
+        setRejectFeedback("");
+      } catch (err) {
+        alert(err instanceof Error ? err.message : String(err));
+      }
+    },
+    [rejectFeedback]
+  );
+
+  const handleViewFile = useCallback(async (name: string) => {
+    try {
+      const res = await fetch(api.outputUrl(name));
+      const content = await res.text();
+      setViewingFile({ name, content });
+    } catch {
+      alert("Failed to open file");
+    }
+  }, []);
+
+  const cancelReject = useCallback(() => setRejectingId(null), []);
 
   if (!open) return null;
 
@@ -72,7 +112,7 @@ export function ControlRoom() {
 
   async function refreshRoutines() {
     try {
-      setRoutines(await api.routines());
+      useOfficeStore.getState().setRoutines(await api.routines());
     } catch {
       /* abaikan */
     }
@@ -99,13 +139,21 @@ export function ControlRoom() {
   };
 
   const handleToggleRoutine = async (r: Routine) => {
-    await api.updateRoutine(r.id, { enabled: !r.enabled });
-    await refreshRoutines();
+    try {
+      await api.updateRoutine(r.id, { enabled: !r.enabled });
+      await refreshRoutines();
+    } catch (err) {
+      alert(`Failed to update routine: ${err instanceof Error ? err.message : String(err)}`);
+    }
   };
 
   const handleDeleteRoutine = async (id: string) => {
-    await api.deleteRoutine(id);
-    await refreshRoutines();
+    try {
+      await api.deleteRoutine(id);
+      await refreshRoutines();
+    } catch (err) {
+      alert(`Failed to delete routine: ${err instanceof Error ? err.message : String(err)}`);
+    }
   };
 
   const handleSubmit = async () => {
@@ -126,9 +174,9 @@ export function ControlRoom() {
       if (isAuto && routedAgent) {
         setRouteInfo(`🤖 Auto-routed to ${routedAgent.name} (${routedAgent.role})`);
       } else if (chain.length > 0) {
-        setRouteInfo(
-          `👥 Team chain: ${[task.agentId, ...chain].map((id) => agents.get(id)?.info.name ?? id).join(" → ")}`
-        );
+        // Server membuang agen terpilih dari chain → label harus sama dengan yang benar-benar jalan
+        const order = [task.agentId, ...chain.filter((id) => id !== task.agentId)];
+        setRouteInfo(`👥 Team chain: ${order.map((id) => agents.get(id)?.info.name ?? id).join(" → ")}`);
       }
       setTitle("");
       setPrompt("");
@@ -137,34 +185,6 @@ export function ControlRoom() {
       alert(`Failed to create task: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setSubmitting(false);
-    }
-  };
-
-  const handleApprove = async (id: string) => {
-    try {
-      await api.approveTask(id);
-    } catch (err) {
-      alert(err instanceof Error ? err.message : String(err));
-    }
-  };
-
-  const handleReject = async (id: string) => {
-    try {
-      await api.rejectTask(id, rejectFeedback || "Please fix this.");
-      setRejectingId(null);
-      setRejectFeedback("");
-    } catch (err) {
-      alert(err instanceof Error ? err.message : String(err));
-    }
-  };
-
-  const handleViewFile = async (name: string) => {
-    try {
-      const res = await fetch(api.outputUrl(name));
-      const content = await res.text();
-      setViewingFile({ name, content });
-    } catch {
-      alert("Failed to open file");
     }
   };
 
@@ -388,8 +408,8 @@ export function ControlRoom() {
               rejectingId={rejectingId}
               rejectFeedback={rejectFeedback}
               onApprove={handleApprove}
-              onStartReject={(id) => setRejectingId(id)}
-              onCancelReject={() => setRejectingId(null)}
+              onStartReject={setRejectingId}
+              onCancelReject={cancelReject}
               onRejectFeedbackChange={setRejectFeedback}
               onReject={handleReject}
               onViewFile={handleViewFile}
@@ -430,9 +450,9 @@ export function ControlRoom() {
   );
 }
 
-// ---- Kartu satu task ----
+// ---- Kartu satu task (memo: task lain update → kartu ini tidak re-parse markdown) ----
 
-function TaskCard(props: {
+const TaskCard = memo(function TaskCard(props: {
   task: Task;
   agentName: string;
   rejectingId: string | null;
@@ -539,4 +559,4 @@ function TaskCard(props: {
       </div>
     </details>
   );
-}
+});

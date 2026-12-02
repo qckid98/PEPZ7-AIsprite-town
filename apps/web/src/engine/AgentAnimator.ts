@@ -17,7 +17,8 @@ export class AgentAnimator {
     this.agents.delete(agent);
   }
 
-  update(dt: number) {
-    for (const a of this.agents) a.update(dt);
+  /** zoom = skala kamera saat ini (untuk counter-scale label agen). */
+  update(dt: number, zoom: number) {
+    for (const a of this.agents) a.update(dt, zoom);
   }
 }

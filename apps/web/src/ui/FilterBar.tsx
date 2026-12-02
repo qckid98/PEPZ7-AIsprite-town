@@ -24,9 +24,9 @@ export function FilterBar() {
       {ROOMS.map((room) => (
         <button
           key={room.id}
-          onClick={() => setFilter(room.division)}
+          onClick={() => setFilter(room.name)}
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold shadow transition ${
-            activeFilter === room.division
+            activeFilter === room.name
               ? "bg-gray-800 text-white"
               : "bg-white/90 text-gray-600 hover:bg-white dark:bg-gray-800/90 dark:text-gray-200 dark:hover:bg-gray-700"
           }`}
@@ -35,7 +35,7 @@ export function FilterBar() {
             className="w-2 h-2 rounded-full"
             style={{ backgroundColor: cssColor(room.color) }}
           />
-          {room.division}
+          {room.name}
         </button>
       ))}
     </div>

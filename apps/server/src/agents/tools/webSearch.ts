@@ -32,7 +32,10 @@ export const webSearchTool: ToolDef = {
     required: ["query"],
   },
   async execute(args) {
-    const query = String(args.query).trim().toLowerCase();
+    if (typeof args.query !== "string" || !args.query.trim()) {
+      return "Error: 'query' is required";
+    }
+    const query = args.query.trim().toLowerCase();
     const cached = searchCache.get(query);
     if (cached && Date.now() - cached.at < CACHE_TTL_MS) {
       return `${cached.text}\n\n(cached result — do not repeat this query)`;
@@ -41,7 +44,7 @@ export const webSearchTool: ToolDef = {
       const res = await fetch(`${config.wigoloBaseUrl}/v1/search`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: String(args.query), max_results: 5 }),
+        body: JSON.stringify({ query, max_results: 5 }),
         signal: AbortSignal.timeout(30_000),
       });
       if (!res.ok) return `Search error: HTTP ${res.status}`;

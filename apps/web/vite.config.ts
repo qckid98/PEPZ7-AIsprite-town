@@ -14,14 +14,14 @@ export default defineConfig({
         // Jangan langsung gagal jika backend sementara down (auto-reload)
         configure: (proxy) => {
           proxy.on("error", (err, _req, res) => {
-            console.warn("[proxy] backend tidak terjangkau (mungkin sedang restart):", (err as Error).message);
+            console.warn("[proxy] backend unreachable (maybe restarting):", (err as Error).message);
             // Untuk request biasa, kirim 503 agar fetch tidak hang
             if (res && "writeHead" in res && !res.headersSent) {
               (res as import("node:http").ServerResponse).writeHead(503, {
                 "Content-Type": "application/json",
               });
               (res as import("node:http").ServerResponse).end(
-                JSON.stringify({ error: "backend tidak tersedia" })
+                JSON.stringify({ error: "backend unavailable" })
               );
             }
           });
