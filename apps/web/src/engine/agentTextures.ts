@@ -1,5 +1,5 @@
 import { Assets, Rectangle, Texture } from "pixi.js";
-import { AGENT_WALK_FRAMES, agentFrameRects } from "../game/agentFrames";
+import { agentFrameRects } from "../game/agentFrames";
 
 // ============================================================
 // agentTextures — sprite agen (Lexlom "VillagersSheet", Public Domain).

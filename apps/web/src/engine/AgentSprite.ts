@@ -43,7 +43,7 @@ export class AgentSprite {
     const frames = getAgentFrames(charIndex);
     this.sprite = new AnimatedSprite({ textures: frames, autoUpdate: false, animationSpeed: 0.25 });
     this.sprite.anchor.set(0.5, 1); // kaki = origin (titik tile)
-    this.sprite.gotoAndStop(0);
+    this.sprite.gotoAndStop(1);
     this.body = new Container();
     // bayangan kecil di kaki agar agen tidak "melayang"
     this.body.addChild(new Graphics().ellipse(0, 2, 10, 4).fill({ color: 0x000000, alpha: 0.18 }), this.sprite);
@@ -113,7 +113,7 @@ export class AgentSprite {
     if (state === "walk") {
       this.sprite.gotoAndPlay(0);
     } else {
-      this.sprite.gotoAndStop(0); // pose netral (idle & type pakai frame pertama)
+      this.sprite.gotoAndStop(1); // pose netral: frame tengah (kaki rapat), bukan stride
     }
   }
 
