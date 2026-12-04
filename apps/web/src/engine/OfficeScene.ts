@@ -4,6 +4,7 @@ import { buildMap } from "./MapBuilder";
 import { AgentSprite } from "./AgentSprite";
 import { AgentAnimator } from "./AgentAnimator";
 import { loadAgentTextures } from "./agentTextures";
+import { loadPropTextures } from "./propTextures";
 import { PathWalker } from "./PathWalker";
 import { AgentBrain } from "../game/agentBrain";
 import { Scheduler } from "../game/scheduler";
@@ -65,8 +66,9 @@ export class OfficeScene {
     if (this.destroyed) return;
     canvasHost.appendChild(this.app.canvas);
 
-    // Muat sprite agen sebelum buildMap/spawn (dibutuhkan AgentSprite saat konstruksi).
+    // Muat sprite agen + prop sebelum buildMap/spawn.
     await loadAgentTextures();
+    await loadPropTextures();
 
     const world = new Container();
     world.sortableChildren = true;
