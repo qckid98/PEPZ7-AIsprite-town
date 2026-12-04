@@ -3,6 +3,7 @@ import { Camera } from "./Camera";
 import { buildMap } from "./MapBuilder";
 import { AgentSprite } from "./AgentSprite";
 import { AgentAnimator } from "./AgentAnimator";
+import { loadAgentTextures } from "./agentTextures";
 import { PathWalker } from "./PathWalker";
 import { AgentBrain } from "../game/agentBrain";
 import { Scheduler } from "../game/scheduler";
@@ -64,6 +65,9 @@ export class OfficeScene {
     if (this.destroyed) return;
     canvasHost.appendChild(this.app.canvas);
 
+    // Muat sprite agen sebelum buildMap/spawn (dibutuhkan AgentSprite saat konstruksi).
+    await loadAgentTextures();
+
     const world = new Container();
     world.sortableChildren = true;
     world.addChild(buildMap());
@@ -117,9 +121,10 @@ export class OfficeScene {
 
     const brains: AgentBrain[] = [];
 
-    for (const info of infos) {
+    for (let i = 0; i < infos.length; i++) {
+      const info = infos[i];
       const start = randomFloorInRoom(info.room) ?? randomFloorAnywhere();
-      const sprite = new AgentSprite(info, start);
+      const sprite = new AgentSprite(info, start, i); // pemetaan bebas: urutan agen → sprite
       this.world.addChild(sprite.root);
       this.animator.add(sprite);
 
